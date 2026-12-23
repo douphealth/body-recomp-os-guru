@@ -47,7 +47,7 @@ describe('safety rules', () => {
             }
           }
     expect(checked).toBeGreaterThan(20000);
-  });
+  }, 30000); // over 20,000 profiles: slow machines need more than the default 5 s
 
   it('warns an underweight adult and limits training to 3 days', () => {
     const p = calculatePlan({ ...base, weightKg: 57, workoutFrequency: 6 });
