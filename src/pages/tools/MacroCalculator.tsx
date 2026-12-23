@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Target, ArrowRight } from 'lucide-react';
 import Header from '@/components/Header';
@@ -13,44 +11,53 @@ import Footer from '@/components/Footer';
 import SEOHead from '@/components/SEOHead';
 import JsonLd from '@/components/JsonLd';
 import AnimatedNumber from '@/components/AnimatedNumber';
+import { ADULT_CHECK_MESSAGE, AdultCheck, CM_PER_IN, ErrorNote, KG_PER_LB, NumberField, SafetyNotes, SexField, UnitToggle, useAdultCheck } from '@/components/CalculatorFields';
+import { energyTarget, profileProblem, restingEnergy, splitMacros, type EnergyGoal, type Sex } from '@/lib/safety';
 
-const COLORS = { protein: '#ef4444', carbs: '#3b82f6', fat: '#eab308' };
+const activityLevels = [
+  { value: '1.2', label: 'Sedentary (desk job, little exercise)' },
+  { value: '1.375', label: 'Lightly active (exercise 1-3 days/week)' },
+  { value: '1.55', label: 'Moderately active (3-5 days/week)' },
+  { value: '1.725', label: 'Very active (6-7 days/week)' },
+  { value: '1.9', label: 'Extremely active (athlete or physical job)' },
+];
+
+const COLORS = { protein: '#f87171', carbs: '#60a5fa', fat: '#eab308' };
 
 const MacroCalculator = () => {
-  const [sex, setSex] = useState('male');
+  const [sex, setSex] = useState<Sex>('male');
   const [age, setAge] = useState(30);
   const [height, setHeight] = useState(175);
   const [weight, setWeight] = useState(80);
-  const [bf, setBf] = useState(20);
   const [activity, setActivity] = useState('1.55');
-  const [goal, setGoal] = useState('fat-loss');
+  const [goal, setGoal] = useState<EnergyGoal>('maintenance');
   const [diet, setDiet] = useState('standard');
   const [meals, setMeals] = useState(4);
   const [result, setResult] = useState<any>(null);
+  const [useMetric, setUseMetric] = useState(true);
+  const [adult, setAdult] = useAdultCheck();
+  const [error, setError] = useState<string | null>(null);
 
   const calculate = () => {
-    const bmr = sex === 'male' ? 10 * weight + 6.25 * height - 5 * age + 5 : 10 * weight + 6.25 * height - 5 * age - 161;
+    const problem = adult ? profileProblem({ age, heightCm: height, weightKg: weight }) : ADULT_CHECK_MESSAGE;
+    setError(problem);
+    if (problem) return setResult(null);
+    if (!Number.isInteger(meals) || meals < 1 || meals > 8) {
+      setError('Enter 1 to 8 meals a day.');
+      return setResult(null);
+    }
+    const bmr = Math.round(restingEnergy(sex, weight, height, age));
     const tdee = Math.round(bmr * parseFloat(activity));
-    const multiplier = goal === 'fat-loss' ? 0.8 : goal === 'lean-muscle' ? 1.1 : 1.0;
-    const cal = Math.round(tdee * multiplier);
-    const lbm = weight * (1 - bf / 100);
-    const protMult = goal === 'fat-loss' ? 2.2 : 2.0;
-    const protG = Math.round(lbm * (diet === 'high-protein' ? Math.min(protMult + 0.2, 2.4) : protMult));
-    const protCal = protG * 4;
-    let fatPct = diet === 'keto' ? 70 : 30;
-    const protPct = Math.round((protCal / cal) * 100);
-    let carbPct = Math.max(100 - protPct - fatPct, 5);
-    fatPct = 100 - protPct - carbPct;
-    const fatG = Math.round((cal * fatPct / 100) / 9);
-    const carbG = Math.round((cal * carbPct / 100) / 4);
-    setResult({ cal, protG, carbG, fatG, protPct, carbPct, fatPct, tdee, meals });
+    const energy = energyTarget({ goal, sex, weightKg: weight, heightCm: height, bmr, tdee });
+    const m = splitMacros(energy.kcal, weight, height, goal, diet);
+    setResult({ cal: m.calorieTarget, protG: m.proteinGrams, carbG: m.carbGrams, fatG: m.fatGrams, protPct: m.proteinPercent, carbPct: m.carbPercent, fatPct: m.fatPercent, tdee, meals, notes: energy.notes });
   };
 
   const schema = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'Macro Calculator — GearUpToFit', applicationCategory: 'HealthApplication', operatingSystem: 'Web', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } };
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SEOHead title="Macro Calculator — Protein, Carbs & Fat | GearUpToFit" description="Calculate your optimal macronutrient split for fat loss, muscle gain, or recomposition. Free science-backed macro calculator with per-meal breakdown." path="/free-fitness-calculators/macro-calculator" />
+      <SEOHead title="Macro Calculator — Protein, Carbs & Fat | GearUpToFit" description="Estimate protein, carbs and fat for fat loss, maintenance or muscle gain. Free macro calculator with a per-meal breakdown." path="/free-fitness-calculators/macro-calculator" />
       <JsonLd data={schema} />
       <Header />
       <main className="flex-1 py-8 md:py-16">
@@ -60,49 +67,31 @@ const MacroCalculator = () => {
               <Target className="h-6 w-6 text-primary-foreground" />
             </div>
             <h1 className="text-3xl md:text-4xl font-bold mb-3">MACRO CALCULATOR</h1>
-            <p className="text-muted-foreground text-sm max-w-lg mx-auto">Get your optimal protein, carb, and fat targets based on your body composition, goals, and diet preference.</p>
+            <p className="text-muted-foreground text-sm max-w-lg mx-auto">Estimate protein, carbs and fat from your size, activity, goal and diet. It uses the same rules as our 8-week plan.</p>
           </div>
 
           <div className="stat-card space-y-5">
+            <UnitToggle metric={useMetric} onChange={setUseMetric} />
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider">Age</Label>
-                <Input type="number" value={age} onChange={e => setAge(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider">Sex</Label>
-                <RadioGroup value={sex} onValueChange={setSex} className="flex gap-2 mt-1.5">
-                  {['male', 'female'].map(s => (
-                    <label key={s} className={`flex-1 flex items-center justify-center h-12 rounded-lg border cursor-pointer transition-all text-sm font-medium ${sex === s ? 'border-primary bg-primary/10 text-primary' : 'border-border/50 bg-secondary/30'}`}>
-                      <RadioGroupItem value={s} className="sr-only" />{s === 'male' ? '♂ Male' : '♀ Female'}
-                    </label>
-                  ))}
-                </RadioGroup>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div><Label className="text-xs text-muted-foreground uppercase tracking-wider">Height (cm)</Label><Input type="number" value={height} onChange={e => setHeight(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" /></div>
-              <div><Label className="text-xs text-muted-foreground uppercase tracking-wider">Weight (kg)</Label><Input type="number" value={weight} onChange={e => setWeight(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" /></div>
-              <div><Label className="text-xs text-muted-foreground uppercase tracking-wider">Body Fat %</Label><Input type="number" value={bf} onChange={e => setBf(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" /></div>
+              <NumberField label="Age" value={age} onChange={setAge} />
+              <SexField value={sex} onChange={setSex} />
+              <NumberField label={`Height (${useMetric ? 'cm' : 'in'})`} factor={useMetric ? 1 : CM_PER_IN} value={height} onChange={setHeight} />
+              <NumberField label={`Weight (${useMetric ? 'kg' : 'lb'})`} factor={useMetric ? 1 : KG_PER_LB} value={weight} onChange={setWeight} />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground uppercase tracking-wider">Activity Level</Label>
               <Select value={activity} onValueChange={setActivity}>
-                <SelectTrigger className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Activity level" className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1.2">Sedentary</SelectItem>
-                  <SelectItem value="1.375">Lightly Active</SelectItem>
-                  <SelectItem value="1.55">Moderately Active</SelectItem>
-                  <SelectItem value="1.725">Very Active</SelectItem>
-                  <SelectItem value="1.9">Extremely Active</SelectItem>
+                  {activityLevels.map((l) => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label className="text-xs text-muted-foreground uppercase tracking-wider">Goal</Label>
-                <Select value={goal} onValueChange={setGoal}>
-                  <SelectTrigger className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
+                <Select value={goal} onValueChange={(v) => setGoal(v as EnergyGoal)}>
+                  <SelectTrigger aria-label="Goal" className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="fat-loss">Fat Loss</SelectItem>
                     <SelectItem value="maintenance">Maintenance</SelectItem>
@@ -113,7 +102,7 @@ const MacroCalculator = () => {
               <div>
                 <Label className="text-xs text-muted-foreground uppercase tracking-wider">Diet Style</Label>
                 <Select value={diet} onValueChange={setDiet}>
-                  <SelectTrigger className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Diet style" className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="standard">Standard</SelectItem>
                     <SelectItem value="high-protein">High Protein</SelectItem>
@@ -124,17 +113,20 @@ const MacroCalculator = () => {
               </div>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground uppercase tracking-wider">Meals per Day</Label>
-              <Input type="number" value={meals} onChange={e => setMeals(+e.target.value)} min={2} max={6} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" />
+              <NumberField label="Meals per day" value={meals} onChange={setMeals} />
             </div>
+            <AdultCheck checked={adult} onChange={setAdult} />
+            <ErrorNote message={error} />
             <Button onClick={calculate} className="w-full h-12 gradient-red border-0 font-bold text-lg shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:scale-[1.01] transition-all">Calculate Macros</Button>
           </div>
 
           {result && (
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-6 space-y-4">
+              <SafetyNotes notes={result.notes} />
               <div className="stat-card text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Daily Target</p>
                 <AnimatedNumber value={result.cal} className="text-5xl font-bold text-primary font-['Oswald']" suffix=" kcal" />
+                <p className="text-sm text-muted-foreground mt-2">Estimated maintenance: {result.tdee.toLocaleString()} kcal. Estimates for healthy adults; kidney disease and some other conditions need different protein advice.</p>
               </div>
 
               <div className="stat-card">

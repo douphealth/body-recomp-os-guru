@@ -23,96 +23,93 @@ const expLabels: Record<Experience, string> = { beginner: 'Beginner', intermedia
 const equipLabels: Record<Equipment, string> = { gym: 'Gym', home: 'Home', bodyweight: 'Bodyweight' };
 const dietLabels: Record<Diet, string> = { standard: 'Standard', keto: 'Keto', 'high-protein': 'High Protein', vegetarian: 'Vegetarian' };
 
-const goalDeficits: Record<Goal, string> = { 'fat-loss': '20% calorie deficit', 'lean-muscle': '10% calorie surplus', recomp: 'maintenance calories with cycling' };
-const goalProtein: Record<Goal, string> = { 'fat-loss': '2.0–2.2g/kg', 'lean-muscle': '1.8–2.0g/kg', recomp: '2.0g/kg' };
-const goalFreq: Record<Goal, string> = { 'fat-loss': '3–4 days/week', 'lean-muscle': '4–5 days/week', recomp: '4 days/week' };
-
-const expSets: Record<Experience, string> = { beginner: '3 sets per exercise', intermediate: '3–4 sets with progressive overload', advanced: '4–5 sets with periodized intensity' };
-const equipDesc: Record<Equipment, string> = { gym: 'barbells, dumbbells, cables, and machines', home: 'dumbbells, resistance bands, and a bench', bodyweight: 'no equipment — just your body' };
+// These texts describe what the planner really does (see calculations.ts, safety.ts and training-engine.ts).
+const goalEnergy: Record<Goal, string> = {
+  'fat-loss': 'about 15% below your estimated maintenance calories, and no reduction at all if your weight or energy needs are already low',
+  'lean-muscle': 'about 5% above your estimated maintenance calories',
+  recomp: 'your estimated maintenance calories',
+};
+const goalFreq: Record<Goal, string> = { 'fat-loss': '3 or 4 days a week', 'lean-muscle': '3 to 5 days a week', recomp: '3 or 4 days a week' };
+const expSets: Record<Experience, string> = {
+  beginner: '2 to 3 sets for the main exercises, with a lighter last phase',
+  intermediate: '3 to 4 sets for the main exercises, with a lighter last phase',
+  advanced: '3 to 4 sets for the main exercises, with a lighter last phase',
+};
+const equipDesc: Record<Equipment, string> = { gym: 'dumbbells, cables and machines', home: 'dumbbells and a stable bench', bodyweight: 'no equipment' };
+const proteinPerKg = (goal: Goal, diet: Diet) => (goal === 'fat-loss' || diet === 'high-protein' ? '2.0 g' : '1.6 g');
+const WHO_FOR =
+  'It is for healthy adults. It is not for anyone under 18, pregnant or breastfeeding, or who has or has had an eating disorder. With a medical condition, ask a doctor first.';
 
 function buildQuickAnswer(goal: Goal, exp: Experience, equip: Equipment, diet: Diet): string {
-  const calorieRange = goal === 'fat-loss' ? '1,500–2,100' : goal === 'lean-muscle' ? '2,400–3,200' : '2,000–2,600';
-  return `A ${expLabels[exp].toLowerCase()} lifter targeting ${goalLabels[goal].toLowerCase()} with ${equipLabels[equip].toLowerCase()} equipment and a ${dietLabels[diet].toLowerCase()} diet should target ${calorieRange} calories per day (based on a ${goalDeficits[goal]} from TDEE), eat ${goalProtein[goal]} of protein per kg of lean body mass, and train ${goalFreq[goal]} with ${expSets[exp]}. This 8-week plan uses the Mifflin-St Jeor equation for precise calorie calculation and phases through foundation, build, peak, and deload periods.`;
+  return `This free 8-week plan is for ${goalLabels[goal].toLowerCase()} with ${equipDesc[equip]}. The planner starts from ${goalEnergy[goal]}. It uses ${proteinPerKg(goal, diet)} of protein per kg of body weight a day, with an upper limit of 35% of calories. A common choice is to train ${goalFreq[goal]}, with ${expSets[exp]}. Your own numbers depend on your age, sex, height, weight and activity. ${WHO_FOR}`;
 }
 
 function buildHighlights(goal: Goal, exp: Experience, equip: Equipment, diet: Diet): string[] {
   const items: string[] = [];
-  items.push(`Calorie target: ${goalDeficits[goal]} calculated via Mifflin-St Jeor`);
-  items.push(`Protein target: ${goalProtein[goal]} lean body mass for optimal results`);
-  items.push(`${expLabels[exp]}-level ${equipLabels[equip].toLowerCase()} workouts — ${equip === 'bodyweight' ? 'zero equipment needed' : `using ${equipDesc[equip]}`}`);
-  items.push(`Training frequency: ${goalFreq[goal]} with ${expSets[exp]}`);
-  items.push('Progressive 8-week periodization: foundation → build → peak → deload');
-  if (goal === 'fat-loss') items.push('Strategic cardio plan with daily step count targets');
-  if (goal === 'lean-muscle') items.push('Minimal cardio to maximize recovery and muscle growth');
-  if (diet === 'keto') items.push('Keto-optimized macro split: 70% fat, 25% protein, 5% carbs');
-  if (diet === 'high-protein') items.push('High-protein macro split with 35%+ calories from protein');
-  if (diet === 'vegetarian') items.push('Plant-based protein sources and vegetarian meal guidance');
-  items.push('Recovery checklist: sleep, hydration, stretching, deload scheduling');
-  items.push('Week-by-week habit formation system for lasting results');
+  items.push(`Starting calories: ${goalEnergy[goal]}`);
+  items.push(`Protein: ${proteinPerKg(goal, diet)} per kg of body weight a day, up to 35% of calories`);
+  items.push(`Strength workouts with ${equipDesc[equip]}, and an alternative for every exercise`);
+  items.push(`${expSets[exp][0].toUpperCase()}${expSets[exp].slice(1)}; choose 2 to 6 days a week`);
+  items.push('Four phases of two weeks: foundation, build, progress, consolidate');
+  if (diet === 'keto') items.push('Low-carb split: about 5% of calories from carbs, protein as above, the rest from fat');
+  if (diet === 'vegetarian') items.push('Vegetarian example meals and protein sources');
+  items.push('A 7-day example menu, a grocery list, a workout log and a PDF to download');
   return items;
 }
 
 function buildFAQs(goal: Goal, exp: Experience, equip: Equipment, diet: Diet): { q: string; a: string }[] {
+  const label = goalLabels[goal].toLowerCase();
   const faqs: { q: string; a: string }[] = [];
-
   faqs.push({
-    q: `How many calories should I eat for ${goalLabels[goal].toLowerCase()} as a ${expLabels[exp].toLowerCase()}?`,
-    a: `For ${goalLabels[goal].toLowerCase()}, target a ${goalDeficits[goal]} from your TDEE (Total Daily Energy Expenditure). We calculate TDEE using the Mifflin-St Jeor equation, which research shows is the most accurate predictor for healthy adults. Your exact target depends on your age, sex, height, weight, and activity level — use our free calculator for a personalized number.`,
+    q: `How many calories should I eat for ${label}?`,
+    a: `There is no single number that fits everyone. The planner starts from ${goalEnergy[goal]}. It estimates maintenance from your age, sex, height, weight, steps and training days. The estimate can be clearly off for one person, so check hunger, energy and progress after 2 to 3 weeks.`,
   });
-
   faqs.push({
-    q: `How much protein do I need for ${goalLabels[goal].toLowerCase()}?`,
-    a: `For ${goalLabels[goal].toLowerCase()}, aim for ${goalProtein[goal]} of protein per kg of lean body mass daily. ${goal === 'fat-loss' ? 'Higher protein intake during a deficit helps preserve muscle mass and keeps you satiated.' : goal === 'lean-muscle' ? 'Sufficient protein supports muscle protein synthesis for growth.' : 'Adequate protein supports both muscle preservation during deficit days and growth during surplus days.'}`,
+    q: `How much protein do I need for ${label}?`,
+    a: `The planner uses ${proteinPerKg(goal, diet)} per kg of body weight a day, with an upper limit of 35% of calories. A 2018 review of 49 studies found that more than about 1.6 g per kg a day did not add more muscle on average. If you have kidney disease, ask your doctor first.`,
   });
-
   if (equip === 'bodyweight') {
     faqs.push({
       q: 'Can I build muscle with bodyweight exercises only?',
-      a: 'Yes — bodyweight exercises like push-ups, squats, lunges, and planks create enough stimulus for muscle growth, especially for beginners and intermediates. The key is progressive overload through increased reps, slower tempos, harder variations, and reduced rest periods.',
+      a: 'Yes, especially if you are new to training. Make the exercises harder over time with more repetitions, slower movement or harder versions. Pulling exercises for the back are difficult to load without equipment.',
     });
   }
-
   if (diet === 'keto') {
     faqs.push({
-      q: `Is keto good for ${goalLabels[goal].toLowerCase()}?`,
-      a: `Keto can work for ${goalLabels[goal].toLowerCase()} by reducing appetite and stabilizing blood sugar. However, performance may dip during the adaptation phase (2–4 weeks). Ensure adequate protein intake and electrolyte supplementation. Fat loss ultimately comes from a calorie deficit, regardless of diet style.`,
+      q: `Is keto good for ${label}?`,
+      a: 'It is optional. Some people find it easier to follow and others find training harder on few carbs. Speak to your doctor first if you take diabetes or blood-pressure medicine, or have kidney, liver or heart disease. The planner cannot guarantee ketosis.',
     });
   }
-
   if (diet === 'vegetarian') {
     faqs.push({
-      q: `Can I get enough protein on a vegetarian diet for ${goalLabels[goal].toLowerCase()}?`,
-      a: `Absolutely. Combine legumes, tofu, tempeh, Greek yogurt, eggs, and protein powder to hit your ${goalProtein[goal]} target. Focus on leucine-rich sources like soy and dairy for optimal muscle protein synthesis. Pair complementary proteins (rice + beans) for complete amino acid profiles.`,
+      q: 'Can I get enough protein on a vegetarian diet?',
+      a: 'Yes. Beans, lentils, tofu, tempeh, yogurt, cheese and eggs are good sources. Eating different sources over the day covers the amino acids you need; you do not have to combine them in one meal.',
     });
   }
-
   faqs.push({
     q: 'How is my calorie target calculated?',
-    a: 'We use the Mifflin-St Jeor equation (1990), which calculates your Basal Metabolic Rate from age, sex, height, and weight, then multiplies by an activity factor based on workout frequency and daily step count. This gives your TDEE, from which we apply a goal-specific adjustment.',
+    a: 'We use the Mifflin-St Jeor equation (1990) to estimate resting energy, then multiply it by a factor for your training days and daily steps. Then we adjust it for your goal.',
   });
-
   faqs.push({
-    q: `How fast will I see results with this ${expLabels[exp].toLowerCase()} plan?`,
-    a: `${exp === 'beginner' ? 'Beginners often see the fastest results — expect visible changes in 3–4 weeks' : exp === 'intermediate' ? 'Intermediates can expect noticeable progress within 4–6 weeks' : 'Advanced lifters should track incremental progress over 6–8 weeks'}. ${goal === 'fat-loss' ? 'Aim to lose 0.5–1% of body weight per week.' : goal === 'lean-muscle' ? 'Target 0.25–0.5% body weight gain per week.' : 'Track measurements and photos — the scale may not move much during recomp.'} Take progress photos and measurements for the most accurate assessment.`,
+    q: 'How fast will I see results?',
+    a: 'It differs a lot between people, and we do not promise a result or a date. Compare how many repetitions you can do, how you feel and, if it helps you, your measurements at the start and after 8 weeks.',
   });
-
   faqs.push({
-    q: 'What happens after the 8-week plan?',
-    a: 'After completing the 8-week cycle, reassess your body composition and goals. You can run another cycle with adjusted targets, switch goals (e.g., from fat loss to muscle gain), or use our calculator to generate a fresh plan based on your new stats.',
+    q: 'Who should not use this plan?',
+    a: 'Do not use it if you are under 18, pregnant or breastfeeding, or have or have had an eating disorder. If you have a medical condition, an injury or a special diet, get individual advice first.',
   });
-
   return faqs;
 }
 
 function buildRelatedLinks(goal: Goal, _exp: Experience, _equip: Equipment): { url: string; title: string; desc: string }[] {
   const links = [
     { url: 'https://gearuptofit.com/', title: 'GearUpToFit — Training & Weight Loss', desc: 'Explore our full library of workout routines and weight-loss strategies.' },
-    { url: 'https://gearuptofit.com/about-us/', title: 'About GearUpToFit', desc: 'Learn about our evidence-based approach to fitness.' },
+    { url: 'https://gearuptofit.com/about-us/', title: 'About GearUpToFit', desc: 'Who we are and how we work.' },
   ];
   if (goal === 'fat-loss') {
     links.push({ url: 'https://gearuptofit.com/running/how-to-choose-the-right-running-shoes/', title: 'How to Choose Running Shoes', desc: 'Add running to your fat loss plan with the right footwear.' });
   }
-  links.push({ url: 'https://gearuptofit.com/review/running-shoes/', title: 'Best Running Shoes — Reviews', desc: 'Expert reviews and comparisons of top running shoes.' });
+  links.push({ url: 'https://gearuptofit.com/review/running-shoes/', title: 'Best Running Shoes — Reviews', desc: 'Reviews and comparisons of running shoes.' });
   return links;
 }
 

@@ -183,7 +183,7 @@ const Index = () => {
                 <div className="absolute -bottom-4 -right-4 glass glass-border rounded-xl p-4 shadow-xl">
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">8-Week Phases</p>
                   <div className="flex gap-1.5">
-                    {['Foundation', 'Build', 'Peak', 'Deload'].map((phase, i) => (
+                    {['Foundation', 'Build', 'Progress', 'Consolidate'].map((phase, i) => (
                       <span key={phase} className={`text-[9px] px-2 py-1 rounded-md font-medium ${i === 2 ? 'bg-primary/20 text-primary' : 'bg-secondary text-muted-foreground'}`}>{phase}</span>
                     ))}
                   </div>
@@ -277,13 +277,13 @@ const Index = () => {
             >
               <motion.div variants={fadeUp} custom={0} className="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full glass glass-border">
                 <Shield className="h-3.5 w-3.5 text-primary" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Trusted Resource</span>
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Who makes this</span>
               </motion.div>
               <motion.h2 variants={fadeUp} custom={1} className="text-3xl md:text-4xl font-bold mb-5">
-                BACKED BY <span className="text-primary">GEARUPTOFIT</span>
+                MADE BY <span className="text-primary">GEARUPTOFIT</span>
               </motion.h2>
               <motion.p variants={fadeUp} custom={2} className="text-muted-foreground mb-8 leading-relaxed">
-                Body Recomp OS is built by the team behind GearUpToFit.com — a trusted resource for training plans, workout routines, and sustainable weight-loss strategies.
+                Body Recomp OS is built by the team behind GearUpToFit.com — a site about training, running and nutrition.
               </motion.p>
               <motion.div variants={fadeUp} custom={3} className="flex flex-col sm:flex-row gap-3 justify-center">
                 <a href="https://gearuptofit.com/about-us/" target="_blank" rel="noopener noreferrer" onClick={() => trackInternalLinkClick('https://gearuptofit.com/about-us/', 'trust_section')}>
@@ -325,9 +325,9 @@ const Index = () => {
               className="grid md:grid-cols-3 gap-5"
             >
               {[
-                { path: '/workout-plans/fat-loss-beginner-home-standard', title: 'Fat Loss — Beginner Home Workouts', desc: 'Lose fat at home with no gym needed. Perfect for beginners starting their fitness journey.', icon: '🏠' },
-                { path: '/workout-plans/fat-loss-intermediate-gym-standard', title: 'Runner Cut Plan', desc: 'Combine running with calorie control for a lean, athletic physique. Includes shoe recommendations.', icon: '🏃' },
-                { path: '/workout-plans/lean-muscle-intermediate-gym-high-protein', title: 'Lean Muscle — High Protein', desc: 'Build lean muscle with an optimized high-protein nutrition and progressive overload plan.', icon: '💪' },
+                { path: '/workout-plans/fat-loss-beginner-home-standard', title: 'Fat Loss — Beginner Home Workouts', desc: 'Strength workouts at home with dumbbells, made for people who are new to training.', icon: '🏠' },
+                { path: '/workout-plans/fat-loss-intermediate-gym-standard', title: 'Fat Loss — Gym Workouts', desc: 'Strength training in the gym with a moderate calorie reduction, when that is suitable for you.', icon: '🏋️' },
+                { path: '/workout-plans/lean-muscle-intermediate-gym-high-protein', title: 'Lean Muscle — High Protein', desc: 'A small calorie increase, more protein and exercises that get harder step by step.', icon: '💪' },
               ].map((p, i) => (
                 <motion.div key={p.path} variants={fadeUp} custom={i}>
                   <Link to={p.path} className="block group">
@@ -362,7 +362,7 @@ const Index = () => {
               viewport={{ once: true }}
             >
               <motion.h2 variants={fadeUp} custom={0} className="text-3xl md:text-5xl font-bold mb-5">
-                READY TO <span className="text-primary text-glow">TRANSFORM?</span>
+                READY TO <span className="text-primary text-glow">START?</span>
               </motion.h2>
               <motion.p variants={fadeUp} custom={1} className="text-muted-foreground mb-8 max-w-md mx-auto">
                 Your personalized 8-week plan is just 3 steps away. No signup required to start.

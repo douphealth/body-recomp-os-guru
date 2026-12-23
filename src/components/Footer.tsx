@@ -17,7 +17,7 @@ const Footer = () => {
               </span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-xs">
-              Science-backed fitness planning tools designed to help you reach your body composition goals — for free.
+              Free fitness planning tools for healthy adults. Estimates, not medical advice.
             </p>
           </div>
 

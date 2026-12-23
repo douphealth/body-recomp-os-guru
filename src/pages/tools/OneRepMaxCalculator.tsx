@@ -11,6 +11,7 @@ import Footer from '@/components/Footer';
 import SEOHead from '@/components/SEOHead';
 import JsonLd from '@/components/JsonLd';
 import AnimatedNumber from '@/components/AnimatedNumber';
+import { ErrorNote, KG_PER_LB, NumberField, UnitToggle } from '@/components/CalculatorFields';
 
 const percentages = [
   { pct: 100, reps: '1 (max)' },
@@ -28,10 +29,15 @@ const OneRepMaxCalculator = () => {
   const [reps, setReps] = useState(5);
   const [exercise, setExercise] = useState('Bench Press');
   const [result, setResult] = useState<number | null>(null);
+  const [metric, setMetric] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const unit = metric ? 'kg' : 'lb';
+  const show = (kg: number) => Math.round(kg / (metric ? 1 : KG_PER_LB));
 
   const calculate = () => {
-    const oneRM = Math.round(weight * (1 + reps / 30));
-    setResult(oneRM);
+    const problem = !(weight > 0 && weight <= 600) ? 'Enter the weight you lifted (up to 600 kg or 1,322 lb).' : !Number.isInteger(reps) || reps < 1 || reps > 15 ? 'Enter 1 to 15 repetitions. With more repetitions the estimate is not useful.' : null;
+    setError(problem);
+    setResult(problem ? null : reps === 1 ? weight : weight * (1 + reps / 30));
   };
 
   const schema = { '@context': 'https://schema.org', '@type': 'WebApplication', name: 'One-Rep Max Calculator — GearUpToFit', applicationCategory: 'HealthApplication', operatingSystem: 'Web', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } };
@@ -52,14 +58,16 @@ const OneRepMaxCalculator = () => {
           </div>
 
           <div className="stat-card space-y-5">
+            <UnitToggle metric={metric} onChange={setMetric} labels={['Kilograms', 'Pounds']} />
             <div>
-              <Label className="text-xs text-muted-foreground uppercase tracking-wider">Exercise</Label>
-              <Input value={exercise} onChange={e => setExercise(e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" placeholder="e.g., Bench Press" />
+              <Label htmlFor="exercise" className="text-xs text-muted-foreground uppercase tracking-wider">Exercise</Label>
+              <Input id="exercise" value={exercise} onChange={e => setExercise(e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" placeholder="e.g., Bench Press" />
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div><Label className="text-xs text-muted-foreground uppercase tracking-wider">Weight Lifted (kg)</Label><Input type="number" value={weight} onChange={e => setWeight(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" /></div>
-              <div><Label className="text-xs text-muted-foreground uppercase tracking-wider">Reps Completed</Label><Input type="number" value={reps} onChange={e => setReps(+e.target.value)} min={1} max={30} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" /></div>
+              <NumberField label={`Weight lifted (${unit})`} factor={metric ? 1 : KG_PER_LB} value={weight} onChange={setWeight} />
+              <NumberField label="Reps completed" value={reps} onChange={setReps} />
             </div>
+            <ErrorNote message={error} />
             <Button onClick={calculate} className="w-full h-12 gradient-red border-0 font-bold text-lg shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:scale-[1.01] transition-all">Calculate 1RM</Button>
           </div>
 
@@ -67,18 +75,18 @@ const OneRepMaxCalculator = () => {
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-6 space-y-4">
               <div className="stat-card text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{exercise} — Estimated 1RM</p>
-                <AnimatedNumber value={result} className="text-5xl md:text-6xl font-bold text-primary font-['Oswald']" suffix=" kg" />
+                <AnimatedNumber value={show(result)} className="text-5xl md:text-6xl font-bold text-primary font-['Oswald']" suffix={' ' + unit} />
               </div>
 
               <div className="stat-card">
                 <h3 className="text-sm font-bold uppercase tracking-wider mb-4 font-['Oswald']">Training Load Table</h3>
                 <Table>
-                  <TableHeader><TableRow className="border-border/30"><TableHead className="text-xs">% of 1RM</TableHead><TableHead className="text-xs">Weight (kg)</TableHead><TableHead className="text-xs text-right">Target Reps</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow className="border-border/30"><TableHead className="text-xs">% of 1RM</TableHead><TableHead className="text-xs">Weight ({unit})</TableHead><TableHead className="text-xs text-right">Target Reps</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {percentages.map(p => (
                       <TableRow key={p.pct} className={`border-border/20 ${p.pct === 100 ? 'bg-primary/5' : ''}`}>
                         <TableCell className="text-sm font-medium">{p.pct}%</TableCell>
-                        <TableCell className="text-sm font-bold text-primary">{Math.round(result * p.pct / 100)} kg</TableCell>
+                        <TableCell className="text-sm font-bold text-primary">{show((result * p.pct) / 100)} {unit}</TableCell>
                         <TableCell className="text-sm text-right text-muted-foreground">{p.reps}</TableCell>
                       </TableRow>
                     ))}
@@ -87,7 +95,7 @@ const OneRepMaxCalculator = () => {
               </div>
 
               <div className="stat-card">
-                <p className="text-xs text-muted-foreground leading-relaxed">This uses the <strong className="text-foreground">Epley formula</strong>: 1RM = weight × (1 + reps/30). Most accurate for 1–10 rep ranges. For best results, use a weight you can lift with good form.</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">This uses the <strong className="text-foreground">Epley formula</strong>: 1RM = weight × (1 + reps/30). It is an estimate and works best with 10 repetitions or fewer. The repetition column is a rough guide. Do not test a real maximum alone, or if you are new to lifting.</p>
               </div>
 
               <Link to="/build-my-plan" className="block">

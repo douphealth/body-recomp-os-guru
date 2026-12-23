@@ -3,9 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calculator, ArrowRight } from 'lucide-react';
 import Header from '@/components/Header';
@@ -13,6 +11,8 @@ import Footer from '@/components/Footer';
 import SEOHead from '@/components/SEOHead';
 import JsonLd from '@/components/JsonLd';
 import AnimatedNumber from '@/components/AnimatedNumber';
+import { ADULT_CHECK_MESSAGE, AdultCheck, CM_PER_IN, ErrorNote, KG_PER_LB, NumberField, SafetyNotes, SexField, UnitToggle, useAdultCheck } from '@/components/CalculatorFields';
+import { energyTarget, MIN_DEFICIT_TARGET, profileProblem, restingEnergy, type Sex } from '@/lib/safety';
 
 const activityLevels = [
   { value: '1.2', label: 'Sedentary (desk job, little exercise)' },
@@ -23,27 +23,31 @@ const activityLevels = [
 ];
 
 const TDEECalculator = () => {
-  const [sex, setSex] = useState('male');
+  const [sex, setSex] = useState<Sex>('male');
   const [age, setAge] = useState(30);
   const [height, setHeight] = useState(175);
   const [weight, setWeight] = useState(80);
   const [activity, setActivity] = useState('1.55');
-  const [result, setResult] = useState<{ bmr: number; tdee: number } | null>(null);
+  const [result, setResult] = useState<{ bmr: number; tdee: number; loss: number | null; notes: string[]; activity: string } | null>(null);
   const [useMetric, setUseMetric] = useState(true);
+  const [adult, setAdult] = useAdultCheck();
+  const [error, setError] = useState<string | null>(null);
 
   const calculate = () => {
-    const h = useMetric ? height : height * 2.54;
-    const w = useMetric ? weight : weight * 0.453592;
-    const bmr = sex === 'male' ? 10 * w + 6.25 * h - 5 * age + 5 : 10 * w + 6.25 * h - 5 * age - 161;
+    const problem = adult ? profileProblem({ age, heightCm: height, weightKg: weight }) : ADULT_CHECK_MESSAGE;
+    setError(problem);
+    if (problem) return setResult(null);
+    const bmr = Math.round(restingEnergy(sex, weight, height, age));
     const tdee = Math.round(bmr * parseFloat(activity));
-    setResult({ bmr: Math.round(bmr), tdee });
+    const loss = energyTarget({ goal: 'fat-loss', sex, weightKg: weight, heightCm: height, bmr, tdee });
+    setResult({ bmr, tdee, loss: loss.deficit && loss.kcal < tdee ? loss.kcal : null, notes: loss.notes, activity });
   };
 
   const goalData = result ? [
-    { name: 'Fat Loss', value: Math.round(result.tdee * 0.8), fill: '#ef4444' },
+    ...(result.loss ? [{ name: 'Fat loss', value: result.loss, fill: '#ef4444' }] : []),
     { name: 'Maintain', value: result.tdee, fill: '#6b7280' },
-    { name: 'Lean Bulk', value: Math.round(result.tdee * 1.1), fill: '#3b82f6' },
-    { name: 'Bulk', value: Math.round(result.tdee * 1.2), fill: '#8b5cf6' },
+    { name: 'Gain 5%', value: Math.round(result.tdee * 1.05), fill: '#3b82f6' },
+    { name: 'Gain 10%', value: Math.round(result.tdee * 1.1), fill: '#8b5cf6' },
   ] : [];
 
   const schema = {
@@ -57,7 +61,7 @@ const TDEECalculator = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <SEOHead title="TDEE Calculator — Total Daily Energy Expenditure | GearUpToFit" description="Calculate your Total Daily Energy Expenditure (TDEE) using the Mifflin-St Jeor equation. Free, science-backed calorie calculator for fat loss, maintenance, and muscle gain." path="/free-fitness-calculators/tdee-calculator" />
+      <SEOHead title="TDEE Calculator — Total Daily Energy Expenditure | GearUpToFit" description="Calculate your Total Daily Energy Expenditure (TDEE) using the Mifflin-St Jeor equation. Free calorie calculator for fat loss, maintenance, and muscle gain." path="/free-fitness-calculators/tdee-calculator" />
       <JsonLd data={schema} />
       <Header />
       <main className="flex-1 py-8 md:py-16">
@@ -67,53 +71,30 @@ const TDEECalculator = () => {
               <Calculator className="h-6 w-6 text-primary-foreground" />
             </div>
             <h1 className="text-3xl md:text-4xl font-bold mb-3">TDEE CALCULATOR</h1>
-            <p className="text-muted-foreground text-sm max-w-lg mx-auto">Your Total Daily Energy Expenditure (TDEE) is the number of calories your body burns in a day. Knowing this is the foundation of any effective nutrition plan.</p>
+            <p className="text-muted-foreground text-sm max-w-lg mx-auto">Your Total Daily Energy Expenditure (TDEE) is an estimate of the calories you use in a day. It is a starting point, not a measurement.</p>
           </div>
 
           <div className="stat-card space-y-5">
-            <div className="flex gap-2 mb-2">
-              <Button size="sm" variant={useMetric ? 'default' : 'outline'} onClick={() => setUseMetric(true)} className={useMetric ? 'gradient-red border-0' : 'border-border/50'}>Metric</Button>
-              <Button size="sm" variant={!useMetric ? 'default' : 'outline'} onClick={() => setUseMetric(false)} className={!useMetric ? 'gradient-red border-0' : 'border-border/50'}>Imperial</Button>
-            </div>
-
+            <UnitToggle metric={useMetric} onChange={setUseMetric} />
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider">Age</Label>
-                <Input type="number" value={age} onChange={e => setAge(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider">Sex</Label>
-                <RadioGroup value={sex} onValueChange={setSex} className="flex gap-2 mt-1.5">
-                  {['male', 'female'].map(s => (
-                    <label key={s} className={`flex-1 flex items-center justify-center h-12 rounded-lg border cursor-pointer transition-all text-sm font-medium ${sex === s ? 'border-primary bg-primary/10 text-primary' : 'border-border/50 bg-secondary/30 hover:border-primary/30'}`}>
-                      <RadioGroupItem value={s} className="sr-only" />{s === 'male' ? '♂ Male' : '♀ Female'}
-                    </label>
-                  ))}
-                </RadioGroup>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider">Height ({useMetric ? 'cm' : 'inches'})</Label>
-                <Input type="number" value={height} onChange={e => setHeight(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wider">Weight ({useMetric ? 'kg' : 'lbs'})</Label>
-                <Input type="number" value={weight} onChange={e => setWeight(+e.target.value)} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50" />
-              </div>
+              <NumberField label="Age" value={age} onChange={setAge} />
+              <SexField value={sex} onChange={setSex} />
+              <NumberField label={`Height (${useMetric ? 'cm' : 'in'})`} factor={useMetric ? 1 : CM_PER_IN} value={height} onChange={setHeight} />
+              <NumberField label={`Weight (${useMetric ? 'kg' : 'lb'})`} factor={useMetric ? 1 : KG_PER_LB} value={weight} onChange={setWeight} />
             </div>
 
             <div>
               <Label className="text-xs text-muted-foreground uppercase tracking-wider">Activity Level</Label>
               <Select value={activity} onValueChange={setActivity}>
-                <SelectTrigger className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Activity level" className="mt-1.5 h-12 bg-secondary/30 border-border/50"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {activityLevels.map(l => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
 
+            <AdultCheck checked={adult} onChange={setAdult} />
+            <ErrorNote message={error} />
             <Button onClick={calculate} className="w-full h-12 gradient-red border-0 font-bold text-lg shadow-lg shadow-primary/20 hover:shadow-primary/40 hover:scale-[1.01] transition-all">
               Calculate TDEE
             </Button>
@@ -126,16 +107,17 @@ const TDEECalculator = () => {
                 <AnimatedNumber value={result.tdee} className="text-5xl md:text-6xl font-bold text-primary font-['Oswald']" suffix=" kcal" />
                 <div className="mt-4 pt-4 border-t border-border/50 grid grid-cols-2 gap-4 text-xs">
                   <div><span className="text-muted-foreground">BMR</span><p className="font-bold text-lg">{result.bmr}</p></div>
-                  <div><span className="text-muted-foreground">Activity Multiplier</span><p className="font-bold text-lg">×{activity}</p></div>
+                  <div><span className="text-muted-foreground">Activity Multiplier</span><p className="font-bold text-lg">×{result.activity}</p></div>
                 </div>
               </div>
 
+              <SafetyNotes notes={result.notes} />
               <div className="stat-card">
                 <h3 className="text-sm font-bold uppercase tracking-wider mb-4 font-['Oswald']">Calorie Targets by Goal</h3>
                 <div className="h-[200px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={goalData} barSize={36}>
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'hsl(220, 10%, 55%)' }} />
+                    <BarChart data={goalData} barSize={36} margin={{ top: 20 }}>
+                      <XAxis dataKey="name" interval={0} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: 'hsl(220, 10%, 55%)' }} />
                       <YAxis hide />
                       <Bar dataKey="value" radius={[6, 6, 0, 0]} label={{ position: 'top', fontSize: 12, fill: 'hsl(0, 0%, 90%)', fontWeight: 700 }}>
                         {goalData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
@@ -146,7 +128,7 @@ const TDEECalculator = () => {
               </div>
 
               <div className="stat-card">
-                <p className="text-xs text-muted-foreground leading-relaxed">This calculation uses the <strong className="text-foreground">Mifflin-St Jeor equation</strong>, considered the gold standard for TDEE estimation by the Academy of Nutrition and Dietetics.</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">This uses the <strong className="text-foreground">Mifflin-St Jeor equation</strong> for resting energy and multiplies it by your activity level. A 2005 review found it the most reliable of four common equations, but it can still be clearly off for one person. The fat-loss figure is about 15% lower and never below your resting energy or {MIN_DEFICIT_TARGET.toLocaleString()} kcal.</p>
               </div>
 
               <Link to="/build-my-plan" className="block">
