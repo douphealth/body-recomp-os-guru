@@ -12,7 +12,7 @@ const Methodology = () => {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: 'Our Methodology — How Body Recomp OS Calculates Your Plan',
-    description: 'Learn exactly how we calculate your calorie targets, macro split, and training plan using the Mifflin-St Jeor equation and evidence-based formulas.',
+    description: 'Learn exactly how we calculate your calorie targets, macro split, and training plan step by step, with the formulas and their limits.',
     author: { '@type': 'Organization', name: 'GearUpToFit', url: 'https://gearuptofit.com' },
     publisher: { '@type': 'Organization', name: 'GearUpToFit', url: 'https://gearuptofit.com' },
     mainEntityOfPage: 'https://fitness-plan.gearuptofit.com/methodology',
@@ -22,9 +22,9 @@ const Methodology = () => {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
-      { '@type': 'Question', name: 'What equation does Body Recomp OS use for TDEE?', acceptedAnswer: { '@type': 'Answer', text: 'We use the Mifflin-St Jeor equation (1990), which research shows is a resting energy estimate for adults; activity and individual needs remain uncertain.' } },
-      { '@type': 'Question', name: 'How is the protein target calculated?', acceptedAnswer: { '@type': 'Answer', text: 'Protein targets use 1.6–2.0 g/kg body weight, capped by the energy budget.' } },
-      { '@type': 'Question', name: 'Is the Mifflin-St Jeor equation accurate?', acceptedAnswer: { '@type': 'Answer', text: 'Yes — a 2005 systematic review by Frankenfield et al. found the Mifflin-St Jeor equation was the most accurate for estimating BMR in both normal-weight and obese individuals, predicting BMR within 10% for 82% of non-obese subjects.' } },
+      { '@type': 'Question', name: 'What equation does Body Recomp OS use for TDEE?', acceptedAnswer: { '@type': 'Answer', text: 'We use the Mifflin-St Jeor equation (1990) to estimate resting energy in adults and multiply it by an activity factor. Activity and individual needs remain uncertain.' } },
+      { '@type': 'Question', name: 'How is the protein target calculated?', acceptedAnswer: { '@type': 'Answer', text: '1.6 g per kg of body weight a day, or 2.0 g for fat loss and the high-protein option, with an upper limit of 35% of calories. Above BMI 30 we use the weight at BMI 30.' } },
+      { '@type': 'Question', name: 'Is the Mifflin-St Jeor equation accurate?', acceptedAnswer: { '@type': 'Answer', text: 'It is an estimate. A 2005 systematic review by Frankenfield et al. found it the most reliable of four common equations, but it also found clear errors for some individuals.' } },
     ],
   };
 
@@ -41,7 +41,7 @@ const Methodology = () => {
     <div className="min-h-screen flex flex-col">
       <SEOHead
         title="Methodology — How We Calculate Your Plan | GearUpToFit"
-        description="Learn the science behind Body Recomp OS: Mifflin-St Jeor TDEE, evidence-based protein targets, and periodized training — with academic references."
+        description="How the free 8-week plan calculates calories, protein and training, what the limits are, and which studies we used."
         path="/methodology"
       />
       <JsonLd data={articleSchema} />
@@ -59,7 +59,7 @@ const Methodology = () => {
           </nav>
 
           <h1 className="text-3xl md:text-4xl font-bold mb-3">OUR <span className="text-primary">METHODOLOGY</span></h1>
-          <p className="text-lg text-muted-foreground mb-10">How Body Recomp OS calculates your personalized plan — with full transparency and academic references.</p>
+          <p className="text-lg text-muted-foreground mb-10">How Body Recomp OS calculates your personalized plan — the formulas, the limits and the studies.</p>
 
           {/* TDEE Section */}
           <section className="mb-12">
@@ -101,21 +101,30 @@ const Methodology = () => {
                       </tr>
                     </thead>
                     <tbody className="text-muted-foreground">
-                      <tr className="border-b border-border/50"><td className="py-2">&lt;7,000</td><td>1.20</td><td>+0.15 to +0.45</td></tr>
-                      <tr className="border-b border-border/50"><td className="py-2">7,000–9,999</td><td>1.25</td><td>+0.15 to +0.45</td></tr>
-                      <tr><td className="py-2">10,000+</td><td>1.30</td><td>+0.15 to +0.45</td></tr>
+                      {[['Under 5,000', '1.20'], ['5,000–6,999', '1.22'], ['7,000–9,999', '1.25'], ['10,000–11,999', '1.30'], ['12,000 or more', '1.35']].map(([steps, factor]) => (
+                        <tr key={steps} className="border-b border-border/50"><td className="py-2">{steps}</td><td>{factor}</td><td>+0.10 to +0.40</td></tr>
+                      ))}
                     </tbody>
                   </table>
-                  <p className="text-[10px] text-muted-foreground mt-3">Exercise adjustment ranges from +0.15 (3 days/wk) to +0.45 (6+ days/wk).</p>
+                  <p className="text-xs text-muted-foreground mt-3">Added for strength days a week: 2 days +0.10, 3 days +0.18, 4 days +0.25, 5 days +0.33, 6 days +0.40. These factors are our own planning estimates.</p>
                 </CardContent>
               </Card>
 
               <p><strong>Goal-specific calorie adjustment:</strong></p>
               <ul className="list-disc list-inside space-y-1 ml-2 text-muted-foreground">
-                <li><strong>Fat Loss:</strong> Approximately 15% below estimated maintenance when appropriate; conservative safeguards apply</li>
+                <li><strong>Fat Loss:</strong> About 15% below estimated maintenance, never below your resting energy or 1,500 kcal</li>
                 <li><strong>Lean Muscle:</strong> Approximately 5% above estimated maintenance</li>
                 <li><strong>Recomposition:</strong> Estimated maintenance; reassess recovery and progress</li>
               </ul>
+
+              <p><strong>Safety limits:</strong></p>
+              <ul className="list-disc list-inside space-y-1 ml-2 text-muted-foreground">
+                <li>The plan and the calorie, protein and body-fat tools are not for anyone under 18, pregnant or breastfeeding, or who has or has had an eating disorder.</li>
+                <li>BMI below 17: we give no numbers and suggest seeing a doctor.</li>
+                <li>BMI from 17 to below 18.5 (underweight): no calorie reduction and at most 3 strength days a week.</li>
+                <li>BMI below 20, very low body fat, or estimated needs under 1,500 kcal: no calorie reduction.</li>
+              </ul>
+              <p className="text-muted-foreground">BMI below 18.5 is the usual definition of underweight. The other limits are our own cautious choices.</p>
             </div>
           </section>
 
@@ -129,7 +138,7 @@ const Methodology = () => {
             </div>
 
             <div className="space-y-4 text-sm text-foreground/80 leading-relaxed">
-              <p>Protein targets are estimated from <strong>total body weight</strong> and capped at 35% of the starting energy budget. Lean mass is an approximate display metric only.</p>
+              <p>Protein targets are estimated from <strong>total body weight</strong> and capped at 35% of the starting energy budget. Above BMI 30 we use the weight at BMI 30. Lean mass is shown only as an approximate figure.</p>
               <p><strong>LBM = Total Weight × (1 − Body Fat %)</strong></p>
 
               <Card className="bg-card border-border">
@@ -143,9 +152,9 @@ const Methodology = () => {
                       </tr>
                     </thead>
                     <tbody className="text-muted-foreground">
-                      <tr className="border-b border-border/50"><td className="py-2">Fat Loss</td><td>2.0</td><td>Maximize muscle preservation in deficit</td></tr>
+                      <tr className="border-b border-border/50"><td className="py-2">Fat Loss</td><td>2.0</td><td>Help keep muscle while eating less</td></tr>
                       <tr className="border-b border-border/50"><td className="py-2">Lean Muscle</td><td>1.6</td><td>Support muscle protein synthesis</td></tr>
-                      <tr><td className="py-2">Recomposition</td><td>2.0</td><td>Balance preservation and growth</td></tr>
+                      <tr><td className="py-2">Recomposition</td><td>1.6 (2.0 with the high-protein option)</td><td>Support muscle at maintenance calories</td></tr>
                     </tbody>
                   </table>
                 </CardContent>
@@ -154,9 +163,9 @@ const Methodology = () => {
               <p>Remaining calories are distributed between carbohydrates and fats based on diet style selection:</p>
               <ul className="list-disc list-inside space-y-1 ml-2 text-muted-foreground">
                 <li><strong>Standard:</strong> ~30% fat, remaining carbs</li>
-                <li><strong>Keto:</strong> 70% fat, 5% carbs</li>
+                <li><strong>Keto:</strong> About 5% carbs, protein as above, the rest fat</li>
                 <li><strong>High Protein:</strong> Approximately 30% fat; protein target 2.0 g/kg within energy budget</li>
-                <li><strong>Vegetarian:</strong> Same macro ratios, plant-based protein sources highlighted</li>
+                <li><strong>Vegetarian:</strong> Same macro ratios, vegetarian meals and protein sources</li>
               </ul>
             </div>
           </section>
@@ -167,11 +176,11 @@ const Methodology = () => {
               <div className="h-10 w-10 rounded-xl gradient-red flex items-center justify-center">
                 <BookOpen className="h-5 w-5 text-primary-foreground" />
               </div>
-              <h2 className="text-xl font-bold">TRAINING <span className="text-primary">PERIODIZATION</span></h2>
+              <h2 className="text-xl font-bold">TRAINING <span className="text-primary">PHASES</span></h2>
             </div>
 
             <div className="space-y-4 text-sm text-foreground/80 leading-relaxed">
-              <p>Our 8-week program follows a <strong>linear periodization model</strong> proven effective for both beginners and intermediate trainees:</p>
+              <p>The 8 weeks have four phases. This schedule is our own design, not a proven best schedule:</p>
 
               <Card className="bg-card border-border">
                 <CardContent className="p-5">
@@ -186,8 +195,8 @@ const Methodology = () => {
                     <tbody className="text-muted-foreground">
                       <tr className="border-b border-border/50"><td className="py-2">1–2</td><td>Foundation</td><td>Learn movements, establish baseline</td></tr>
                       <tr className="border-b border-border/50"><td className="py-2">3–4</td><td>Build</td><td>Add reps or a small load only when ready</td></tr>
-                      <tr className="border-b border-border/50"><td className="py-2">5–6</td><td>Peak</td><td>Intensity peak, max progressive overload</td></tr>
-                      <tr><td className="py-2">7–8</td><td>Deload</td><td>Reduce volume 40%, maintain intensity</td></tr>
+                      <tr className="border-b border-border/50"><td className="py-2">5–6</td><td>Progress</td><td>Add a set where time and recovery allow; no training to failure</td></tr>
+                      <tr><td className="py-2">7–8</td><td>Consolidate</td><td>Fewer sets and less effort; review your results</td></tr>
                     </tbody>
                   </table>
                 </CardContent>
@@ -197,7 +206,8 @@ const Methodology = () => {
               <ul className="list-disc list-inside space-y-1 ml-2 text-muted-foreground">
                 <li><strong>2–3 days:</strong> Full-body split</li>
                 <li><strong>4 days:</strong> Upper/lower split</li>
-                <li><strong>5–6 days:</strong> Push/pull/legs split</li>
+                <li><strong>5 days:</strong> Upper, lower, push, pull, lower</li>
+                <li><strong>6 days:</strong> Push, pull and lower body, twice</li>
               </ul>
             </div>
           </section>
@@ -214,16 +224,16 @@ const Methodology = () => {
             <div className="space-y-3">
               {[
                 { ref: 'Mifflin MD, St Jeor ST, Hill LA, et al.', title: 'A new predictive equation for resting energy expenditure in healthy individuals.', journal: 'Am J Clin Nutr. 1990;51(2):241-247.', note: 'The foundational equation we use for BMR calculation.' },
-                { ref: 'Frankenfield D, Roth-Yousey L, Compher C.', title: 'Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults.', journal: 'J Am Diet Assoc. 2005;105(5):775-789.', note: 'Systematic review confirming Mifflin-St Jeor as the most accurate predictor.' },
-                { ref: 'Morton RW, Murphy KT, McKellar SR, et al.', title: 'A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength.', journal: 'Br J Sports Med. 2018;52(6):376-384.', note: 'Supports 1.6–2.2g/kg protein range for maximizing muscle gains.' },
+                { ref: 'Frankenfield D, Roth-Yousey L, Compher C.', title: 'Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults.', journal: 'J Am Diet Assoc. 2005;105(5):775-789.', note: 'Found Mifflin-St Jeor the most reliable of four equations, with clear errors for some individuals.' },
+                { ref: 'Morton RW, Murphy KT, McKellar SR, et al.', title: 'A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength.', journal: 'Br J Sports Med. 2018;52(6):376-384.', note: 'Found no added muscle on average above about 1.6 g/kg a day.' },
                 { ref: 'Helms ER, Aragon AA, Fitschen PJ.', title: 'Evidence-based recommendations for natural bodybuilding contest preparation.', journal: 'J Int Soc Sports Nutr. 2014;11:20.', note: 'Supports higher protein during caloric deficit for muscle preservation.' },
-                { ref: 'Williams TD, Tolusso DV, Fedewa MV, Esco MR.', title: 'Comparison of periodized and non-periodized resistance training on maximal strength.', journal: 'Sports Med. 2017;47(10):2083-2100.', note: 'Meta-analysis supporting periodized training for superior strength gains.' },
+                { ref: 'Williams TD, Tolusso DV, Fedewa MV, Esco MR.', title: 'Comparison of periodized and non-periodized resistance training on maximal strength.', journal: 'Sports Med. 2017;47(10):2083-2100.', note: 'Found larger strength gains when training was varied in a planned way.' },
               ].map((r) => (
                 <Card key={r.ref} className="bg-card border-border">
                   <CardContent className="p-4">
                     <p className="text-xs text-foreground/90"><strong>{r.ref}</strong> {r.title}</p>
                     <p className="text-xs text-muted-foreground italic mt-1">{r.journal}</p>
-                    <p className="text-[10px] text-primary mt-2">↳ {r.note}</p>
+                    <p className="text-xs text-red-300 mt-2">↳ {r.note}</p>
                   </CardContent>
                 </Card>
               ))}
@@ -234,7 +244,7 @@ const Methodology = () => {
           <Card className="bg-primary/5 border-primary/30">
             <CardContent className="p-6 text-center">
               <h2 className="text-xl font-bold mb-2">SEE IT <span className="text-primary">IN ACTION</span></h2>
-              <p className="text-sm text-muted-foreground mb-4">Get a plan built from these formulas, personalized to your exact body and goals.</p>
+              <p className="text-sm text-muted-foreground mb-4">Get a free plan built from these formulas and your answers.</p>
               <Link to="/build-my-plan">
                 <Button className="gradient-red border-0 font-bold gap-2">
                   Build My Plan <ArrowRight className="h-5 w-5" />

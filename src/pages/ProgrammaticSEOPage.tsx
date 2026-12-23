@@ -7,13 +7,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink, CheckCircle } from 'lucide-react';
 import { trackCTAClick, trackInternalLinkClick } from '@/lib/tracking';
+import NotFound from './NotFound';
 import { seoPages, legacyPageMap, type SEOPageConfig } from '@/lib/seo-pages';
 
 const ProgrammaticSEOPage = ({ pageKey }: { pageKey: string }) => {
   // Check legacy map first
   const resolvedKey = legacyPageMap[pageKey] || pageKey;
   const page = seoPages.get(resolvedKey);
-  if (!page) return null;
+  if (!page) return <NotFound />;
 
   const basePath = `/workout-plans/${page.slug}`;
 
@@ -55,8 +56,8 @@ const ProgrammaticSEOPage = ({ pageKey }: { pageKey: string }) => {
     step: [
       { '@type': 'HowToStep', position: 1, name: 'Calculate your calorie target', text: 'Use the Mifflin-St Jeor equation to determine your TDEE, then apply goal-specific adjustment.' },
       { '@type': 'HowToStep', position: 2, name: 'Set your macro split', text: 'Distribute calories across protein, carbs, and fats based on your diet style and goal.' },
-      { '@type': 'HowToStep', position: 3, name: 'Follow the 8-week training plan', text: 'Progress through foundation, build, peak, and deload phases with your chosen equipment.' },
-      { '@type': 'HowToStep', position: 4, name: 'Track and adjust', text: 'Monitor progress weekly and adjust calorie targets as needed.' },
+      { '@type': 'HowToStep', position: 3, name: 'Follow the 8-week training plan', text: 'Progress through the foundation, build, progress and consolidate phases with your chosen equipment.' },
+      { '@type': 'HowToStep', position: 4, name: 'Track and adjust', text: 'Check hunger, energy, recovery and progress after 2 to 3 weeks before you change anything.' },
     ],
   };
 

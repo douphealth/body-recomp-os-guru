@@ -18,3 +18,4 @@
 @media(max-width:520px){.coach{gap:12px}.coach-hero{gap:10px}.coach-week-badge{width:69px;height:69px}.coach-week-badge strong{font-size:28px}.coach-week-badge span,.coach-week-badge small{font-size:8px}.coach-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.coach-metrics>div{padding:13px}.coach-metrics>div:last-child{grid-column:1/-1}.coach-calendar{grid-template-columns:repeat(4,minmax(0,1fr))}.coach-calendar button{min-height:76px}.coach-weeks{gap:4px}.coach-weeks button{font-size:13px}.coach-two{grid-template-columns:1fr}.coach-exercise{padding:12px}.coach-logfields{gap:8px}.coach-timer .coach-muted{width:100%}}
 @media(prefers-reduced-motion:reduce){.coach *{animation:none!important;transition:none!important}}
 @media print{.coach{display:none!important}}
+.coach .fg-column[aria-pressed=true]{background:#293e2d;border-color:#c5ef81;color:#b9cbbf}

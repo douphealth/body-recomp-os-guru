@@ -1,4 +1,5 @@
 import { buildTraining } from './training-engine';
+import { energyTarget, profileProblem, restingEnergy, splitMacros, UNDERWEIGHT_BMI, bmiOf } from './safety';
 
 export interface UserInputs {
   age: number;
@@ -34,6 +35,8 @@ export interface PlanResults {
   recoveryChecklist: string[];
   habitPlan: HabitWeek[];
   quickSummary: string;
+  /** Important messages for this person; must be shown wherever the numbers are shown. */
+  safetyNotes: string[];
   goalLabel: string;
   weeklyCalorieRange?: { low: number; high: number };
   scienceNotes: ScienceNote[];
@@ -92,22 +95,14 @@ export interface HabitWeek {
 }
 
 /* ─── BMR Calculation ─── 
-   Mifflin-St Jeor (1990) — validated as the most accurate predictive equation 
-   for resting metabolic rate in healthy adults.
+   Mifflin-St Jeor (1990) — an estimate of resting energy for healthy adults.
+   The formula is restingEnergy() in safety.ts.
    Reference: Mifflin et al., Am J Clin Nutr, 1990;51(2):241-7
 */
-function calculateBMR_MifflinStJeor(sex: string, weightKg: number, heightCm: number, age: number): number {
-  if (sex === 'male') {
-    return 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
-  }
-  return 10 * weightKg + 6.25 * heightCm - 5 * age - 161;
-}
-
 // Mifflin-St Jeor is used directly; self-reported body fat does not affect resting energy.
 
 /* ─── Activity Multiplier ───
-   Based on Cunningham (1991) activity factor classifications
-   with step-count NEAT adjustments per Levine et al. (2005)
+   Planning estimates chosen for this app; not measured and not taken from one study.
 */
 function getActivityMultiplier(workoutFrequency: number, stepCount: number): number {
   // Base multiplier from NEAT (Non-Exercise Activity Thermogenesis)
@@ -178,11 +173,11 @@ function generateRecoveryChecklist(inputs: UserInputs): string[] {
 
 function generateHabitPlan(): HabitWeek[] {
   return [
-    { week: 1, focus: 'Foundation', habits: ['Track all meals in a food log', 'Set a consistent wake-up time', 'Prep meals for 3 days ahead'] },
-    { week: 2, focus: 'Movement', habits: ['Hit your step count target every day', 'Complete all scheduled workouts', 'Add 5 min morning mobility routine'] },
-    { week: 3, focus: 'Nutrition Quality', habits: ['Replace one processed snack with whole food', 'Eat protein at every meal', 'Drink water before every meal'] },
+    { week: 1, focus: 'Foundation', habits: ['Plan three regular meals a day', 'Set a consistent wake-up time', 'Prep meals for 3 days ahead'] },
+    { week: 2, focus: 'Movement', habits: ['Take a walk on most days', 'Complete all scheduled workouts', 'Add 5 min morning mobility routine'] },
+    { week: 3, focus: 'Nutrition Quality', habits: ['Replace one processed snack with whole food', 'Eat protein at every meal', 'Have a drink with every meal'] },
     { week: 4, focus: 'Recovery', habits: ['Implement a wind-down routine before bed', 'Foam roll after every workout', 'Take one full rest day with zero guilt'] },
-    { week: 5, focus: 'Consistency', habits: ['Batch cook meals for the week', 'Review and adjust calorie targets', 'Track your training weights to ensure progression'] },
+    { week: 5, focus: 'Consistency', habits: ['Batch cook meals for the week', 'Check hunger, energy and sleep before changing how much you eat', 'Track your training weights to ensure progression'] },
     { week: 6, focus: 'Mindset', habits: ['Journal 3 things you are grateful for daily', 'Celebrate one non-scale victory', 'Set a process goal (not outcome goal) for the week'] },
     { week: 7, focus: 'Optimization', habits: ['Experiment with meal timing around workouts', 'Add one new healthy recipe', 'Test going to bed 30 minutes earlier'] },
     { week: 8, focus: 'Sustainability', habits: ['Create your next 4-week plan', 'Identify your top 3 habits to keep long-term', 'Reassess your body composition and goals'] },
@@ -193,7 +188,7 @@ function generateScienceNotes(inputs: UserInputs, plan: { bmr: number; tdee: num
   return [
     { title: 'Resting energy estimate', explanation: 'Mifflin-St Jeor estimates resting energy expenditure from age, sex, height and weight. Self-reported body fat is used only for the approximate lean-mass display. Activity multipliers are planning heuristics, not direct measurements.', citation: 'Mifflin et al. 1990 (PMID 2305711); Frankenfield et al. 2005 (PMID 15883556)' },
     { title: 'Starting energy target', explanation: 'Your estimated maintenance is ' + plan.tdee + ' kcal/day; your starting target is ' + plan.calorieTarget + ' kcal/day. The app uses a conservative deficit or surplus when appropriate; actual energy needs vary. Review recovery, hunger, performance and trends after 2-3 weeks. No guaranteed weight change.', citation: 'Energy target adjustment is an app heuristic; not a clinically validated individual prescription.' },
-    { title: 'Protein and macronutrients', explanation: 'Your starting target is ' + plan.proteinGrams + ' g/day. The app uses 1.6-2.0 g/kg total body mass (subject to the energy budget), not an assumed lean-mass requirement. The calorie target and grams are reconciled. Higher intake is not automatically better. Seek individual advice for kidney disease or other medical dietary restrictions.', citation: 'Morton et al. Br J Sports Med 2018;52:376-384. doi:10.1136/bjsports-2017-097608' },
+    { title: 'Protein and macronutrients', explanation: 'Your starting target is ' + plan.proteinGrams + ' g/day. The app uses 1.6-2.0 g/kg total body mass (subject to the energy budget), not an assumed lean-mass requirement. Above BMI 30 it uses the weight at BMI 30. The calorie target and grams are reconciled. Higher intake is not automatically better. Seek individual advice for kidney disease or other medical dietary restrictions.', citation: 'Morton et al. Br J Sports Med 2018;52:376-384. doi:10.1136/bjsports-2017-097608' },
     { title: 'Resistance training', explanation: 'Train consistently with manageable effort, cover major muscle groups and increase difficulty only when recovery and technique permit. The 8-week schedule adjusts sets and effort; the specific cycle is an app design choice, not a proven optimal schedule.', citation: 'ACSM Position Stand 2026. doi:10.1249/MSS.0000000000003897' },
     { title: 'Aerobic activity', explanation: 'Work gradually toward at least 150 minutes of moderate aerobic activity weekly plus strength training on at least two days. Walking, cycling and short bouts count. Heart-rate targets are not inferred from an assumed resting pulse.', citation: 'CDC Adult Activity: An Overview (2023), cdc.gov/physical-activity-basics/guidelines/adults.html' },
     ...(inputs.dietStyle === 'keto' ? [{ title: 'Low-carbohydrate preference', explanation: 'A low-carbohydrate pattern is optional, not required for fat loss; the app cannot guarantee ketosis. Speak with a clinician before using it if pregnant, taking diabetes medication, or managing a medical condition.', citation: 'General safety guidance; individualized clinical advice is outside this app.' }] : []),
@@ -215,6 +210,8 @@ function generateMealTiming(plan: { calorieTarget: number; proteinGrams: number;
 
 export function validateInputs(inputs: UserInputs): void {
   const within = (x: number, min: number, max: number) => Number.isFinite(x) && x >= min && x <= max;
+  const problem = inputs ? profileProblem(inputs) : null;
+  if (problem) throw new Error(problem);
   if (!inputs || !within(inputs.age,18,100) || !within(inputs.heightCm,100,250) || !within(inputs.weightKg,30,300) || !within(inputs.bodyFatPercent,3,60) ||
       !within(inputs.workoutFrequency,2,7) || !Number.isInteger(inputs.workoutFrequency) || !within(inputs.stepCount,0,40000) ||
       !['male','female'].includes(inputs.sex) || !['fat-loss','lean-muscle','recomp'].includes(inputs.goal) ||
@@ -227,32 +224,20 @@ export function validateInputs(inputs: UserInputs): void {
 
 export function calculatePlan(raw: UserInputs): PlanResults {
   validateInputs(raw);
-  const inputs = { ...raw, workoutFrequency: Math.min(raw.workoutFrequency,6) };
+  const underweight = bmiOf(raw.weightKg,raw.heightCm) < UNDERWEIGHT_BMI;
+  const inputs = { ...raw, workoutFrequency: Math.min(raw.workoutFrequency,underweight ? 3 : 6) };
   const leanBodyMass = inputs.weightKg * (1-inputs.bodyFatPercent/100);
-  const bmr = Math.max(500,Math.round(calculateBMR_MifflinStJeor(inputs.sex,inputs.weightKg,inputs.heightCm,inputs.age)));
+  const bmr = Math.round(restingEnergy(inputs.sex,inputs.weightKg,inputs.heightCm,inputs.age));
   const activityMultiplier = getActivityMultiplier(inputs.workoutFrequency,inputs.stepCount);
   const tdee = Math.round(bmr*activityMultiplier);
-  const bmi = inputs.weightKg / ((inputs.heightCm/100)**2);
-  // No automated deficit for low BMI, very low reported body fat or low estimated expenditure.
-  const eligibleDeficit = bmi >= 18.5 && inputs.bodyFatPercent >= (inputs.sex === 'female' ? 15 : 8) && tdee >= 1500;
-  const intended = inputs.goal === 'fat-loss' && eligibleDeficit ? Math.max(bmr,1500,Math.round(tdee*0.85)) :
-    inputs.goal === 'lean-muscle' ? Math.round(tdee*1.05) : tdee;
+  const energy = energyTarget({goal:inputs.goal,sex:inputs.sex,weightKg:inputs.weightKg,heightCm:inputs.heightCm,bmr,tdee,bodyFatPercent:inputs.bodyFatPercent});
   const goalLabel = getGoalLabel(inputs.goal);
-  const factor = inputs.dietStyle === 'high-protein' || inputs.goal === 'fat-loss' ? 2 : 1.6;
-  const proteinGrams = Math.min(Math.round(inputs.weightKg*factor),Math.floor(intended*0.35/4));
-  const proteinCals = proteinGrams*4;
-  const carbGrams = inputs.dietStyle === 'keto' ? Math.max(0,Math.round(intended*0.05/4)) :
-    Math.max(0,Math.round((intended-proteinCals-Math.round(intended*0.30/9)*9)/4));
-  const fatGrams = Math.max(0,Math.round((intended-proteinCals-carbGrams*4)/9));
-  const calorieTarget = proteinCals+carbGrams*4+fatGrams*9;
-  const proteinPercent = Math.round(proteinCals/calorieTarget*100);
-  const carbPercent = Math.round(carbGrams*4/calorieTarget*100);
-  const fatPercent = 100-proteinPercent-carbPercent;
+  const {calorieTarget,proteinGrams,carbGrams,fatGrams,proteinPercent,carbPercent,fatPercent} = splitMacros(energy.kcal,inputs.weightKg,inputs.heightCm,inputs.goal,inputs.dietStyle);
   const proteinPerKgLBM = Math.round(proteinGrams/leanBodyMass*10)/10;
   const roundedLBM = Math.round(leanBodyMass*10)/10;
   const deficitOrSurplus = calorieTarget-tdee;
   const scienceNotes = generateScienceNotes(inputs,{bmr,tdee,calorieTarget,proteinGrams,leanBodyMass:roundedLBM,proteinPerKgLBM});
-  const restriction = inputs.goal === 'fat-loss' && !eligibleDeficit ? ' An automated deficit is not appropriate for this profile; seek individualized guidance before changing intake.' : '';
+  const restriction = inputs.goal === 'fat-loss' && !energy.deficit ? ' An automated deficit is not appropriate for this profile; seek individualized guidance before changing intake.' : '';
   return {
     tdee,bmr,calorieTarget,proteinGrams,carbGrams,fatGrams,proteinPercent,carbPercent,fatPercent,leanBodyMass:roundedLBM,proteinPerKgLBM,deficitOrSurplus,
     fiberGrams:Math.round(calorieTarget/1000*14),waterLiters:Math.round(inputs.weightKg*0.035*10)/10,
@@ -260,6 +245,7 @@ export function calculatePlan(raw: UserInputs): PlanResults {
     trainingPlan:buildTraining(inputs),cardioPlan:generateCardioPlan(inputs),recoveryChecklist:generateRecoveryChecklist(inputs),habitPlan:generateHabitPlan(),
     goalLabel,scienceNotes,mealTiming:generateMealTiming({calorieTarget,proteinGrams,carbGrams,fatGrams},inputs.goal),
     quickSummary: 'Start with ' + calorieTarget + ' estimated kcal/day, ' + proteinGrams + ' g protein, and ' + inputs.workoutFrequency + ' strength sessions per week. Track how you feel and perform before progressing. These are estimates for healthy adults, not guarantees.' + restriction,
+    safetyNotes: energy.notes,
   };
 }
 

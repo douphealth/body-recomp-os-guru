@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Slider } from '@/components/ui/slider';
@@ -16,6 +15,8 @@ import SEOHead from '@/components/SEOHead';
 import { trackCTAClick } from '@/lib/tracking';
 import { validateInputs, type UserInputs } from '@/lib/calculations';
 import { loadProfile, storeProfile } from '@/lib/plan-storage';
+import { profileProblem } from '@/lib/safety';
+import { CM_PER_IN, ErrorNote, KG_PER_LB, NumberField, UnitToggle } from '@/components/CalculatorFields';
 
 const defaultInputs: UserInputs = {
   age: 30, sex: 'male', heightCm: 175, weightKg: 80, bodyFatPercent: 20,
@@ -29,10 +30,27 @@ const stepMeta = [
   { icon: Settings2, title: 'PREFERENCES', desc: 'Customize your plan to your lifestyle', color: 'from-lime-500/15 to-emerald-500/5' },
 ];
 
+// Answers so far, for this browser tab only, so a refresh does not lose them.
+const DRAFT = 'recomp-draft';
+function loadDraft(): UserInputs | null {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
+    validateInputs(draft);
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
 const BodyRecompWizard = () => {
-  const [step, setStep] = useState(1);
-  const [inputs, setInputs] = useState<UserInputs>(() => loadProfile() ?? defaultInputs);
-  const [confirmed,setConfirmed] = useState(false);
+  const location = useLocation();
+  // The step lives in the browser history, so the browser's Back button goes one step back.
+  // Without saved answers (storage cleared or blocked) always start at the measurements.
+  const [ready, setReady] = useState(() => !!(loadDraft() ?? loadProfile()));
+  const step = ready ? Math.min(3, Math.max(1, Number(location.state?.step) || 1)) : 1;
+  const [inputs, setInputs] = useState<UserInputs>(() => loadDraft() ?? loadProfile() ?? defaultInputs);
+  const [metric, setMetric] = useState(true);
+  const [applies, setApplies] = useState<'none' | 'some' | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [direction, setDirection] = useState(1);
   const navigate = useNavigate();
@@ -40,16 +58,15 @@ const BodyRecompWizard = () => {
 
   const update = (field: keyof UserInputs, value: unknown) => {
     setInputs((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => { const c = { ...prev }; delete c[field]; return c; });
+    setErrors((prev) => { const c = { ...prev }; delete c[field]; delete c.profile; return c; });
   };
 
   const validateStep = (s: number): boolean => {
     const errs: Record<string, string> = {};
     if (s === 1) {
-      if (!inputs.age || inputs.age < 18 || inputs.age > 100) errs.age = 'Age must be 18–100';
-      if (!inputs.heightCm || inputs.heightCm < 100 || inputs.heightCm > 250) errs.heightCm = 'Height: 100–250 cm';
-      if (!inputs.weightKg || inputs.weightKg < 30 || inputs.weightKg > 300) errs.weightKg = 'Weight: 30–300 kg';
-      if (inputs.bodyFatPercent < 3 || inputs.bodyFatPercent > 60) errs.bodyFatPercent = 'Body fat: 3–60%';
+      const problem = profileProblem(inputs);
+      if (problem) errs.profile = problem;
+      if (!(inputs.bodyFatPercent >= 3 && inputs.bodyFatPercent <= 60)) errs.bodyFatPercent = 'Body fat: 3–60%';
     }
     if (s === 2) {
       if (inputs.workoutFrequency < 2 || inputs.workoutFrequency > 6) errs.workoutFrequency = 'Frequency: 2–6';
@@ -58,12 +75,19 @@ const BodyRecompWizard = () => {
     return Object.keys(errs).length === 0;
   };
 
-  const next = () => { if (validateStep(step)) { setDirection(1); setStep((s) => Math.min(s + 1, totalSteps + 1)); } };
-  const prev = () => { setDirection(-1); setStep((s) => Math.max(s - 1, 1)); };
+  const next = () => {
+    if (!validateStep(step)) return;
+    try { sessionStorage.setItem(DRAFT, JSON.stringify(inputs)); } catch { /* storage is optional */ }
+    setReady(true);
+    setDirection(1);
+    navigate('/build-my-plan', { state: { step: step + 1 } });
+  };
+  const prev = () => { setDirection(-1); navigate(-1); };
 
   const handleGenerate = () => {
-    if (!validateStep(step) || !confirmed) return;
-    try { validateInputs(inputs); } catch { setErrors({generate:'Please check your age, body measurements and schedule.'}); return; }
+    if (!validateStep(step) || applies !== 'none') return;
+    try { validateInputs(inputs); } catch (e) { setErrors({generate: e instanceof Error ? e.message : 'Please check your answers.'}); return; }
+    try { sessionStorage.removeItem(DRAFT); } catch { /* storage is optional */ }
     trackCTAClick('generate_plan', 'wizard');
     storeProfile(inputs);
     navigate('/build-my-plan/results',{state:{inputs}});
@@ -139,17 +163,16 @@ const BodyRecompWizard = () => {
                   {/* Step 1 */}
                   {step === 1 && (
                     <div className="space-y-5">
+                      <UnitToggle metric={metric} onChange={setMetric} />
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <Label htmlFor="age" className="text-sm text-muted-foreground uppercase tracking-wider">Age</Label>
-                          <Input id="age" type="number" value={inputs.age} onChange={(e) => update('age', Number(e.target.value))} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50 focus:border-primary/50" />
-                          {errors.age && <p className="text-xs text-destructive mt-1">{errors.age}</p>}
+                          <NumberField id="age" label="Age" value={inputs.age} onChange={(v) => update('age', v)} />
                         </div>
                         <div>
                           <Label className="text-xs text-muted-foreground uppercase tracking-wider">Sex</Label>
-                          <RadioGroup value={inputs.sex} onValueChange={(v) => update('sex', v)} className="flex gap-2 mt-1.5">
+                          <RadioGroup aria-label="Sex used in the formula" value={inputs.sex} onValueChange={(v) => update('sex', v)} className="flex gap-2 mt-1.5">
                             {['male', 'female'].map(s => (
-                              <label key={s} className={`flex-1 flex items-center justify-center gap-2 h-12 rounded-lg border cursor-pointer transition-all duration-200 text-sm font-medium ${
+                              <label key={s} className={`flex-1 flex items-center justify-center gap-2 h-12 rounded-lg border cursor-pointer transition-all duration-200 text-sm font-medium focus-within:ring-2 focus-within:ring-primary ${
                                 inputs.sex === s ? 'border-primary bg-primary/10 text-primary' : 'border-border/50 bg-secondary/30 hover:border-primary/30'
                               }`}>
                                 <RadioGroupItem value={s} className="sr-only" />
@@ -162,14 +185,10 @@ const BodyRecompWizard = () => {
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <Label htmlFor="height" className="text-xs text-muted-foreground uppercase tracking-wider">Height (cm)</Label>
-                          <Input id="height" type="number" value={inputs.heightCm} onChange={(e) => update('heightCm', Number(e.target.value))} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50 focus:border-primary/50" />
-                          {errors.heightCm && <p className="text-xs text-destructive mt-1">{errors.heightCm}</p>}
+                          <NumberField id="height" label={`Height (${metric ? 'cm' : 'in'})`} factor={metric ? 1 : CM_PER_IN} value={inputs.heightCm} onChange={(v) => update('heightCm', v)} />
                         </div>
                         <div>
-                          <Label htmlFor="weight" className="text-xs text-muted-foreground uppercase tracking-wider">Weight (kg)</Label>
-                          <Input id="weight" type="number" value={inputs.weightKg} onChange={(e) => update('weightKg', Number(e.target.value))} className="mt-1.5 h-12 text-lg font-semibold bg-secondary/30 border-border/50 focus:border-primary/50" />
-                          {errors.weightKg && <p className="text-xs text-destructive mt-1">{errors.weightKg}</p>}
+                          <NumberField id="weight" label={`Weight (${metric ? 'kg' : 'lb'})`} factor={metric ? 1 : KG_PER_LB} value={inputs.weightKg} onChange={(v) => update('weightKg', v)} />
                         </div>
                       </div>
 
@@ -181,10 +200,11 @@ const BodyRecompWizard = () => {
 
                           </div>
                         </div>
-                        <Slider value={[inputs.bodyFatPercent]} onValueChange={([v]) => update('bodyFatPercent', v)} min={3} max={50} step={1} className="mt-3" />
-                        <p className="text-sm text-muted-foreground mt-3">Optional estimate for lean-mass display only; it does not determine your resting energy or protein calculation. If uncertain, leave the default and treat the result as approximate.</p>
-                        {errors.bodyFatPercent && <p className="text-xs text-destructive mt-1">{errors.bodyFatPercent}</p>}
+                        <Slider value={[inputs.bodyFatPercent]} onValueChange={([v]) => update('bodyFatPercent', v)} min={3} max={60} step={1} aria-label="Body fat estimate, percent" className="mt-3" />
+                        <p className="text-sm text-muted-foreground mt-3">A rough guess is fine. It does not change your energy or protein formula. If it is very low, the plan will not suggest eating less.</p>
+                        {errors.bodyFatPercent && <p className="text-sm text-red-300 mt-1">{errors.bodyFatPercent}</p>}
                       </div>
+                      <ErrorNote message={errors.profile ?? null} />
                     </div>
                   )}
 
@@ -199,7 +219,7 @@ const BodyRecompWizard = () => {
                             { value: 'lean-muscle', label: '💪 Lean Muscle', desc: 'Build muscle with minimal fat gain', detail: '~5% surplus' },
                             { value: 'recomp', label: '⚡ Recomposition', desc: 'Work toward strength and body composition changes', detail: 'Maintenance' },
                           ].map((g) => (
-                            <label key={g.value} className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${
+                            <label key={g.value} className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 focus-within:ring-2 focus-within:ring-primary ${
                               inputs.goal === g.value ? 'border-primary bg-primary/5 shadow-lg shadow-primary/5' : 'border-border/50 bg-secondary/20 hover:border-primary/30'
                             }`}>
                               <RadioGroupItem value={g.value} className="sr-only" />
@@ -225,7 +245,7 @@ const BodyRecompWizard = () => {
                           <Label className="text-xs text-muted-foreground uppercase tracking-wider">Workout Frequency</Label>
                           <span className="text-2xl font-bold text-primary font-semibold">{inputs.workoutFrequency}<span className="text-sm text-muted-foreground font-normal ml-1">days/wk</span></span>
                         </div>
-                        <Slider value={[inputs.workoutFrequency]} onValueChange={([v]) => update('workoutFrequency', v)} min={2} max={6} step={1} className="mt-3" />
+                        <Slider value={[inputs.workoutFrequency]} onValueChange={([v]) => update('workoutFrequency', v)} min={2} max={6} step={1} aria-label="Strength workouts per week" className="mt-3" />
                         <div className="flex justify-between text-xs text-muted-foreground mt-2">
                           <span>2 days</span>
                           <span>{inputs.workoutFrequency <= 3 ? 'Full Body' : inputs.workoutFrequency <= 4 ? 'Upper/Lower' : 'Push/pull/lower'} Split</span>
@@ -236,7 +256,7 @@ const BodyRecompWizard = () => {
                       <div>
                         <Label className="text-xs text-muted-foreground uppercase tracking-wider">Daily Step Count</Label>
                         <Select value={String(inputs.stepCount)} onValueChange={(v) => update('stepCount', Number(v))}>
-                          <SelectTrigger className="mt-1.5 h-12 bg-secondary/30 border-border/50">
+                          <SelectTrigger aria-label="Daily steps" className="mt-1.5 h-12 bg-secondary/30 border-border/50">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -269,7 +289,7 @@ const BodyRecompWizard = () => {
                       <div>
                         <Label className="text-xs text-muted-foreground uppercase tracking-wider mb-2 block">Diet Style</Label>
                         <Select value={inputs.dietStyle} onValueChange={(v) => update('dietStyle', v)}>
-                          <SelectTrigger className="h-12 bg-secondary/30 border-border/50">
+                          <SelectTrigger aria-label="Diet style" className="h-12 bg-secondary/30 border-border/50">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -289,7 +309,7 @@ const BodyRecompWizard = () => {
                             { value: 'home', label: '🏠 Home Gym', desc: 'Basic equipment — dumbbells, bands, bench' },
                             { value: 'minimal', label: '🤸 Minimal', desc: 'Bodyweight exercises only' },
                           ].map((e) => (
-                            <label key={e.value} className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 ${
+                            <label key={e.value} className={`flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 focus-within:ring-2 focus-within:ring-primary ${
                               inputs.equipmentAccess === e.value ? 'border-primary bg-primary/5 shadow-lg shadow-primary/5' : 'border-border/50 bg-secondary/20 hover:border-primary/30'
                             }`}>
                               <RadioGroupItem value={e.value} className="sr-only" />
@@ -312,12 +332,32 @@ const BodyRecompWizard = () => {
                           <Label className="text-sm font-semibold flex items-center gap-2">🏃 Running Interest</Label>
                           <p className="text-xs text-muted-foreground mt-1">Include a conservative run-walk option</p>
                         </div>
-                        <Switch checked={inputs.runningInterest} onCheckedChange={(v) => update('runningInterest', v)} />
+                        <Switch aria-label="Running interest" checked={inputs.runningInterest} onCheckedChange={(v) => update('runningInterest', v)} />
                       </div>
                       <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-3 text-sm leading-relaxed">
-                        <p className="font-semibold">Before starting</p>
-                        <p className="text-muted-foreground">This is a general fitness plan for healthy adults. If you are pregnant, under 18, have an eating disorder, a medical restriction, or new symptoms such as chest pain, fainting or unusual breathlessness, get appropriate professional advice before using it.</p>
-                        <label className="flex gap-3 items-start"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>I am 18 or older and understand the scope and limitations of this plan.</span></label>
+                        <p className="font-semibold">Before we make your plan: does any of this apply to you?</p>
+                        <ul className="list-disc pl-5 space-y-1">
+                          <li>You are under 18</li>
+                          <li>You are pregnant or breastfeeding</li>
+                          <li>You have, or have had, an eating disorder</li>
+                          <li>A doctor has told you to limit exercise or follow a special diet, or you have a condition such as diabetes, heart or kidney disease</li>
+                          <li>You have new chest pain, fainting or unusual breathlessness</li>
+                        </ul>
+                        <div className="space-y-2" role="radiogroup" aria-label="Does any of this apply to you?">
+                          {([['none', 'None of these apply to me'], ['some', 'One or more applies to me']] as const).map(([v, text]) => (
+                            <label key={v} className="flex gap-3 items-center min-h-[44px] cursor-pointer">
+                              <input type="radio" name="applies" className="h-6 w-6 shrink-0 accent-primary" checked={applies === v} onChange={() => setApplies(v)} />
+                              <span>{text}</span>
+                            </label>
+                          ))}
+                        </div>
+                        {applies === 'some' && (
+                          <div role="alert" className="rounded-xl border border-amber-400/50 bg-amber-400/10 p-4 space-y-2">
+                            <p>Then this planner is not the right tool for you: its numbers could be wrong or harmful. A doctor, midwife or dietitian can give you advice that fits. For chest pain, fainting or severe breathlessness, get urgent medical help.</p>
+                            <p>Worried about food or your weight? You can talk to <a className="underline" href="https://www.beateatingdisorders.org.uk/" target="_blank" rel="noopener noreferrer">Beat (UK)</a> or <a className="underline" href="https://www.nationaleatingdisorders.org/" target="_blank" rel="noopener noreferrer">NEDA (US)</a>.</p>
+                          </div>
+                        )}
+                        <p className="text-muted-foreground">Your answer here is not saved or sent anywhere. The plan is general guidance for healthy adults, not medical advice.</p>
                         {errors.generate&&<p role="alert" className="text-destructive">{errors.generate}</p>}
                       </div>
                     </div>
@@ -338,7 +378,7 @@ const BodyRecompWizard = () => {
                   Next <ArrowRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button disabled={!confirmed} onClick={handleGenerate} className="gradient-red border-0 gap-2 font-bold px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.02]" >
+                <Button disabled={applies !== 'none'} onClick={handleGenerate} className="gradient-red border-0 gap-2 font-bold px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.02]" >
                   <Dumbbell className="h-4 w-4" /> Generate My Plan
                 </Button>
               )}

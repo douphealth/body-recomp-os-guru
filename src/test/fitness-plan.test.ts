@@ -31,7 +31,7 @@ describe('fitness plan invariants', () => {
     expect(()=>calculatePlan({...profile,weightKg:NaN})).toThrow();
   });
   it('does not prescribe a deficit to an underweight adult', () => {
-    const p=calculatePlan({...profile,weightKg:53,goal:'fat-loss'});
+    const p=calculatePlan({...profile,weightKg:57,goal:'fat-loss'});
     expect(Math.abs(p.calorieTarget-p.tdee)).toBeLessThanOrEqual(4);
     expect(p.quickSummary).toContain('not appropriate');
   });

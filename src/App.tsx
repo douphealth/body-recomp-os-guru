@@ -1,25 +1,44 @@
+import { lazy, Suspense, type ComponentType } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useParams, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
-import BodyRecompWizard from "./pages/BodyRecompWizard.tsx";
-import Results from "./pages/Results.tsx";
-import ProgrammaticSEOPage from "./pages/ProgrammaticSEOPage.tsx";
-import PlansHub from "./pages/PlansHub.tsx";
-import Methodology from "./pages/Methodology.tsx";
-import ToolsHub from "./pages/tools/ToolsHub.tsx";
-import TDEECalculator from "./pages/tools/TDEECalculator.tsx";
-import MacroCalculator from "./pages/tools/MacroCalculator.tsx";
-import ProteinCalculator from "./pages/tools/ProteinCalculator.tsx";
-import OneRepMaxCalculator from "./pages/tools/OneRepMaxCalculator.tsx";
-import BodyFatCalculator from "./pages/tools/BodyFatCalculator.tsx";
 import LegacyRedirect from "./components/LegacyRedirect.tsx";
 import { PathRedirect, PlansSlugRedirect, ToolsSlugRedirect } from "./components/PathRedirect.tsx";
 import { ROUTES } from "./lib/routes.ts";
 import { seoPages, legacyPageMap } from "@/lib/seo-pages";
+
+// Pages load when opened. If a file is missing because a new version was published, reload once.
+function page<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  return lazy(() =>
+    load().then(
+      (m) => {
+        sessionStorage.removeItem("page-reload");
+        return m;
+      },
+      (error) => {
+        if (sessionStorage.getItem("page-reload")) throw error;
+        sessionStorage.setItem("page-reload", "1");
+        window.location.reload();
+        return new Promise<never>(() => {});
+      },
+    ),
+  );
+}
+const NotFound = page(() => import("./pages/NotFound.tsx"));
+const BodyRecompWizard = page(() => import("./pages/BodyRecompWizard.tsx"));
+const Results = page(() => import("./pages/Results.tsx"));
+const ProgrammaticSEOPage = page(() => import("./pages/ProgrammaticSEOPage.tsx"));
+const PlansHub = page(() => import("./pages/PlansHub.tsx"));
+const Methodology = page(() => import("./pages/Methodology.tsx"));
+const ToolsHub = page(() => import("./pages/tools/ToolsHub.tsx"));
+const TDEECalculator = page(() => import("./pages/tools/TDEECalculator.tsx"));
+const MacroCalculator = page(() => import("./pages/tools/MacroCalculator.tsx"));
+const ProteinCalculator = page(() => import("./pages/tools/ProteinCalculator.tsx"));
+const OneRepMaxCalculator = page(() => import("./pages/tools/OneRepMaxCalculator.tsx"));
+const BodyFatCalculator = page(() => import("./pages/tools/BodyFatCalculator.tsx"));
 
 const queryClient = new QueryClient();
 
@@ -45,6 +64,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <Suspense fallback={<p role="status" className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</p>}>
         <Routes>
           {/* === Canonical SEO-optimized routes === */}
           <Route path={ROUTES.home} element={<Index />} />
@@ -78,6 +98,7 @@ const App = () => (
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
