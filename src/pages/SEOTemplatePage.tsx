@@ -124,7 +124,7 @@ const SEOTemplatePage = ({ pageKey }: { pageKey: string }) => {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://fitness-plan.gearuptofit.com/' },
-      { '@type': 'ListItem', position: 2, name: 'Body Recomp OS', item: 'https://fitness-plan.gearuptofit.com/build-my-plan' },
+      { '@type': 'ListItem', position: 2, name: 'Build your plan', item: 'https://fitness-plan.gearuptofit.com/build-my-plan' },
       { '@type': 'ListItem', position: 3, name: page.title, item: `https://fitness-plan.gearuptofit.com/build-my-plan/${page.slug}` },
     ],
   };
@@ -153,7 +153,7 @@ const SEOTemplatePage = ({ pageKey }: { pageKey: string }) => {
           <nav className="text-xs text-muted-foreground mb-6 flex items-center gap-1 flex-wrap">
             <Link to="/" className="hover:text-primary">Home</Link>
             <span>/</span>
-            <Link to="/build-my-plan" className="hover:text-primary">Body Recomp OS</Link>
+            <Link to="/build-my-plan" className="hover:text-primary">Build your plan</Link>
             <span>/</span>
             <span className="text-foreground">{page.title}</span>
           </nav>
