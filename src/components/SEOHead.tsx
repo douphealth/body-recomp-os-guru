@@ -28,7 +28,7 @@ const SEOHead = ({ title, description, path, noindex = false }: SEOHeadProps) =>
     setMeta('og:description', description, 'property');
     setMeta('og:type', 'website', 'property');
     setMeta('og:url', `${base}${path}`, 'property');
-    setMeta('og:site_name', 'GearUpToFit Body Recomp OS', 'property');
+    setMeta('og:site_name', 'GearUpToFit Fitness Plan', 'property');
     setMeta('twitter:title', title);
     setMeta('twitter:description', description);
     setMeta('twitter:card', 'summary_large_image');

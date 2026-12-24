@@ -104,7 +104,7 @@ const BodyRecompWizard = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SEOHead
-        title="Body Recomp OS — Build Your Plan | GearUpToFit"
+        title="Build Your Fitness Plan | GearUpToFit"
         description="Answer a few questions about your body, goals, and preferences to get a personalized 8-week fitness plan."
         path="/build-my-plan"
       />
@@ -284,6 +284,7 @@ const BodyRecompWizard = () => {
                           <select className="block w-full rounded-lg border bg-secondary p-3 mt-2" value={inputs.sessionMinutes??45} onChange={e=>update('sessionMinutes',Number(e.target.value))}>
                             {[20,30,45,60].map(n=><option value={n} key={n}>{n} minutes</option>)}
                           </select>
+                          <span className="block mt-2 text-xs font-normal text-muted-foreground">An upper limit. The first weeks are often shorter, on purpose.</span>
                         </label>
                       </div>
                       <div>

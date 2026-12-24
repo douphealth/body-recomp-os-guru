@@ -19,7 +19,7 @@ class Book {
  y=35;
  runningTitle='';
  runningLabel='';
- constructor(){this.doc.setProperties({title:'GearUpToFit - Personal Fitness Workbook',subject:'Private eight-week fitness program',author:'GearUpToFit',creator:'GearUpToFit Fitness Plan OS'});}
+ constructor(){this.doc.setProperties({title:'GearUpToFit - Personal Fitness Workbook',subject:'Private eight-week fitness program',author:'GearUpToFit',creator:'GearUpToFit Fitness Plan'});}
  fill(c:RGB){this.doc.setFillColor(...c);}
  color(c:RGB){this.doc.setTextColor(...c);}
  rect(x:number,y:number,w:number,h:number,c:RGB){this.fill(c);this.doc.roundedRect(x,y,w,h,2,2,'F');}

@@ -69,7 +69,7 @@ export default function PlanWorkspace({plan,inputs,view='training',week,setWeek,
     const a=document.createElement('a');a.href=url;a.download='gearuptofit-fitness-journal.json';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   const allDone=doneSets===totalSets;
-  const minutes=trainingMinutes(session.exercises);
+  const minutes=trainingMinutes(session.exercises), limit=inputs.sessionMinutes??45, shorter=limit-minutes>=10;
   return <section className="coach" aria-label="Your fitness workspace">
     <div className="coach-hero">
       <div className="coach-hero-content">
@@ -95,7 +95,7 @@ export default function PlanWorkspace({plan,inputs,view='training',week,setWeek,
         const index=phase.days.findIndex(d=>d.day===day),isTraining=index!==-1,done=!!journal.completed[week+':'+day];
         return <button type="button" key={day} disabled={!isTraining} aria-pressed={isTraining&&session.day===day} onClick={()=>{setDayIndex(index);timer.stop();}} className={done?'coach-done':''}><small>{day.slice(0,3)}</small><span>{done?<Check size={17}/>:isTraining?<Dumbbell size={17}/>:<HeartPulse size={17}/>}</span><span>{isTraining?phase.days[index].focus:schedule.days.find(d=>d.day===day)?.cardioMinutes?'Aerobic':'Recovery'}</span></button>;
       })}</div>
-      <div className="coach-session-head"><div><p className="coach-kicker">WEEK {week} / {session.day.toUpperCase()}</p><h3>{session.focus}</h3><p className="coach-muted">{session.exercises.length} movements · {totalSets} working sets · approx. {minutes} min</p></div><div className="coach-count">{doneSets}/{totalSets}<small>SETS</small></div></div>
+      <div className="coach-session-head"><div><p className="coach-kicker">WEEK {week} / {session.day.toUpperCase()}</p><h3>{session.focus}</h3><p className="coach-muted">{session.exercises.length} movements · {totalSets} working sets · approx. {minutes} min{shorter?` of your ${limit} min limit`:''}</p>{shorter&&<p className="coach-muted">Shorter than your limit on purpose. Sets go up in weeks 5–6 and down again in weeks 7–8. Use the spare time for a longer warm-up or an easy walk, or finish early.</p>}</div><div className="coach-count">{doneSets}/{totalSets}<small>SETS</small></div></div>
       <progress aria-label="Sets completed in selected workout" value={doneSets} max={totalSets}/>
       <div className="coach-instruction"><Activity size={19}/><div><strong>Warm-up · 5–7 min</strong><p>Easy movement and lighter practice sets. Start with a comfortable load; stop for sharp pain, dizziness or unusual breathlessness. RPE 6–7 means about 3–4 reps left.</p></div></div>
       <div className="coach-timer"><Timer size={18}/><span>Rest timer</span><strong role="timer">{Math.floor(timer.seconds/60)}:{String(timer.seconds%60).padStart(2,'0')}</strong>{timer.active?<button onClick={timer.stop}>Stop</button>:<span className="coach-muted">Start from an exercise</span>}</div>

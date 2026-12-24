@@ -11,7 +11,7 @@ const Methodology = () => {
   const articleSchema = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: 'Our Methodology — How Body Recomp OS Calculates Your Plan',
+    headline: 'Our Methodology — How GearUpToFit Fitness Plan Calculates Your Program',
     description: 'Learn exactly how we calculate your calorie targets, macro split, and training plan step by step, with the formulas and their limits.',
     author: { '@type': 'Organization', name: 'GearUpToFit', url: 'https://gearuptofit.com' },
     publisher: { '@type': 'Organization', name: 'GearUpToFit', url: 'https://gearuptofit.com' },
@@ -22,7 +22,7 @@ const Methodology = () => {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
-      { '@type': 'Question', name: 'What equation does Body Recomp OS use for TDEE?', acceptedAnswer: { '@type': 'Answer', text: 'We use the Mifflin-St Jeor equation (1990) to estimate resting energy in adults and multiply it by an activity factor. Activity and individual needs remain uncertain.' } },
+      { '@type': 'Question', name: 'What equation does GearUpToFit Fitness Plan use for TDEE?', acceptedAnswer: { '@type': 'Answer', text: 'We use the Mifflin-St Jeor equation (1990) to estimate resting energy in adults and multiply it by an activity factor. Activity and individual needs remain uncertain.' } },
       { '@type': 'Question', name: 'How is the protein target calculated?', acceptedAnswer: { '@type': 'Answer', text: '1.6 g per kg of body weight a day, or 2.0 g for fat loss and the high-protein option, with an upper limit of 35% of calories. Above BMI 30 we use the weight at BMI 30.' } },
       { '@type': 'Question', name: 'Is the Mifflin-St Jeor equation accurate?', acceptedAnswer: { '@type': 'Answer', text: 'It is an estimate. A 2005 systematic review by Frankenfield et al. found it the most reliable of four common equations, but it also found clear errors for some individuals.' } },
     ],
@@ -59,7 +59,7 @@ const Methodology = () => {
           </nav>
 
           <h1 className="text-3xl md:text-4xl font-bold mb-3">OUR <span className="text-primary">METHODOLOGY</span></h1>
-          <p className="text-lg text-muted-foreground mb-10">How Body Recomp OS calculates your personalized plan — the formulas, the limits and the studies.</p>
+          <p className="text-lg text-muted-foreground mb-10">How GearUpToFit Fitness Plan calculates your program — the formulas, the limits and the studies.</p>
 
           {/* TDEE Section */}
           <section className="mb-12">
