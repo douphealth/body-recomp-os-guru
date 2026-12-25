@@ -1,3 +1,6 @@
+/offline-sw.js
+  Cache-Control: no-cache
+
 /build-my-plan/results
   X-Robots-Tag: noindex, follow
   Referrer-Policy: no-referrer
