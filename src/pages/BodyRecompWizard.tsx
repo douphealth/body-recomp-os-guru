@@ -394,11 +394,14 @@ const BodyRecompWizard = () => {
                   Next <ArrowRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button disabled={applies !== 'none'} onClick={handleGenerate} className="gradient-red border-0 gap-2 font-bold px-5 sm:px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.02]" >
+                <Button disabled={applies !== 'none'} aria-describedby={applies === null ? 'answer-first' : undefined} onClick={handleGenerate} className="gradient-red border-0 gap-2 font-bold px-5 sm:px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.02]" >
                   <Dumbbell className="h-4 w-4" /> Generate My Plan
                 </Button>
               )}
             </div>
+            {step === totalSteps && applies === null && (
+              <p id="answer-first" className="px-4 sm:px-6 pb-4 bg-card/50 text-sm text-right text-muted-foreground">Answer the question above first.</p>
+            )}
           </div>
         </div>
       </main>

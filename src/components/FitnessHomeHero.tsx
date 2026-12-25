@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Clock3, Dumbbell, HeartPulse, CalendarDays, ShieldCheck, Utensils, Activity } from 'lucide-react';
-import { loadProfile } from '@/lib/plan-storage';
+import { useHasPlan } from '@/lib/use-has-plan';
 import { trackCTAClick } from '@/lib/tracking';
 import heroImg from '@/assets/hero-gym.jpg';
 import './fitness-home.css';
@@ -11,7 +11,7 @@ const days = [
 ] as const;
 
 export default function FitnessHomeHero(){
-  const saved=loadProfile();
+  const saved=useHasPlan();
   return <section className="fitness-home" aria-labelledby="fitness-home-title">
     <div className="fitness-home-shell">
       <div className="fitness-home-copy">

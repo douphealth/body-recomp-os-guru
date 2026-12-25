@@ -1,4 +1,15 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+/* The web fonts are asked for in index.html, so they no longer hold up the page. Until they are there, the phone's own font stands in,
+   stretched to the same width and height: the text does not jump. */
+@font-face{font-family:'Inter wait R';font-weight:100 400;src:local('Roboto');size-adjust:107.6%;ascent-override:90.2%;descent-override:22.3%;line-gap-override:0%}
+@font-face{font-family:'Inter wait R';font-weight:500;src:local('Roboto Medium'),local('Roboto');size-adjust:107.6%;ascent-override:90.1%;descent-override:22.3%;line-gap-override:0%}
+@font-face{font-family:'Inter wait R';font-weight:600;src:local('Roboto Bold'),local('Roboto');size-adjust:107.8%;ascent-override:89.9%;descent-override:22.3%;line-gap-override:0%}
+@font-face{font-family:'Inter wait R';font-weight:700 900;src:local('Roboto Bold'),local('Roboto');size-adjust:108.9%;ascent-override:89.1%;descent-override:22.0%;line-gap-override:0%}
+@font-face{font-family:'Inter wait A';font-weight:100 400;src:local('Arial');size-adjust:106.5%;ascent-override:91.1%;descent-override:22.5%;line-gap-override:0%}
+@font-face{font-family:'Inter wait A';font-weight:500;src:local('Arial');size-adjust:107.6%;ascent-override:90.2%;descent-override:22.3%;line-gap-override:0%}
+@font-face{font-family:'Inter wait A';font-weight:600;src:local('Arial Bold'),local('Arial-BoldMT');size-adjust:101.1%;ascent-override:96.0%;descent-override:23.7%;line-gap-override:0%}
+@font-face{font-family:'Inter wait A';font-weight:700 900;src:local('Arial Bold'),local('Arial-BoldMT');size-adjust:102.1%;ascent-override:95.0%;descent-override:23.5%;line-gap-override:0%}
+@font-face{font-family:'Oswald wait R';font-weight:100 900;src:local('Roboto Bold'),local('Roboto');size-adjust:90.6%;ascent-override:131.3%;descent-override:32.0%;line-gap-override:0%}
+@font-face{font-family:'Oswald wait A';font-weight:100 900;src:local('Arial Bold'),local('Arial-BoldMT');size-adjust:84.9%;ascent-override:140.1%;descent-override:34.1%;line-gap-override:0%}
 
 @tailwind base;
 @tailwind components;
@@ -88,11 +99,11 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
+    font-family: Inter, 'Inter wait R', 'Inter wait A', sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Oswald', sans-serif;
+    font-family: Oswald, 'Oswald wait R', 'Oswald wait A', sans-serif;
     text-transform: uppercase;
     letter-spacing: 0.02em;
   }
@@ -257,4 +268,17 @@
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
-.gradient-red { color: #16261b !important; } .stat-card:hover{transform:none} h1,h2,h3,h4,h5,h6{font-family:Inter,system-ui,sans-serif;text-transform:none;letter-spacing:-.035em} .studio input[type=checkbox]{min-height:18px}
+.gradient-red { color: #16261b !important; } .stat-card:hover{transform:none} h1,h2,h3,h4,h5,h6{font-family:Inter,'Inter wait R','Inter wait A',system-ui,sans-serif;text-transform:none;letter-spacing:-.035em} .studio input[type=checkbox]{min-height:18px}
+[class*="font-['Oswald']"] { font-family: Oswald, 'Oswald wait R', 'Oswald wait A', sans-serif; }
+/* On a phone everything to tap is at least 44 px high. */
+@media (max-width: 899px), (pointer: coarse) {
+  header a.flex { min-height: 44px; }
+  header button[aria-expanded] { padding: 12px; margin-right: -4px; }
+  .inline-flex.h-9, .inline-flex.h-10, main button.text-xs { min-height: 44px; min-width: 44px; }
+  main nav a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -14px; }
+  main :is(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) { font-size: 16px !important; } /* below 16 px an iPhone zooms the page in */
+  .studio input::placeholder { font-size: 12px; }
+  .studio-week-select button, .studio-toggle button { min-height: 44px !important; }
+  footer li a { display: flex; align-items: center; min-height: 44px; }
+  footer li + li { margin-top: 0 !important; }
+}

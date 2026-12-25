@@ -109,7 +109,7 @@ export default function PlanWorkspace({plan,inputs,view='training',week,setWeek,
             <div className="coach-set-buttons" aria-label={'Completed sets for '+ex.name}>{Array.from({length:ex.sets},(_,j)=><button key={j} aria-label={'Set '+(j+1)+' of '+ex.name} aria-pressed={j<count} onClick={()=>{updateSet(i,{count:j===count-1?j:j+1});if(j>=count)timer.start(Number.parseInt(ex.rest??'90',10));}}>{j<count?<Check size={16}/>:j+1}</button>)}</div>
             <button className="coach-outline" onClick={()=>timer.start(Number.parseInt(ex.rest??'90',10))}><Clock3 size={14}/> Rest</button>
           </div>
-          <div className="coach-logfields"><label>Last set reps<input value={entry.reps} maxLength={20} inputMode="text" placeholder="e.g. 10 / side" onChange={e=>updateSet(i,{reps:e.target.value})}/></label><label>Load (kg, lb or note)<input value={entry.load} maxLength={24} placeholder="e.g. 12 or bodyweight" onChange={e=>updateSet(i,{load:e.target.value})}/></label></div>
+          <div className="coach-logfields"><label>Last set reps<input value={entry.reps} maxLength={20} inputMode="text" placeholder="e.g. 10 / side" onChange={e=>updateSet(i,{reps:e.target.value})}/></label><label>Load (kg, lb or note)<input value={entry.load} maxLength={24} placeholder="e.g. 12 kg" onChange={e=>updateSet(i,{load:e.target.value})}/></label></div>
         </article>;
       })}</div>
       <div className="coach-instruction"><HeartPulse size={19}/><div><strong>Cool-down · easy movement</strong><p>Take a few minutes to recover. If all sets felt controlled for two sessions, add reps within the range, then the smallest available load. Do not force progression when recovery is poor.</p></div></div>

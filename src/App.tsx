@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useParams, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -15,7 +15,7 @@ function page<P extends object>(load: () => Promise<{ default: ComponentType<P> 
   return lazy(() =>
     load().then(
       (m) => {
-        sessionStorage.removeItem("page-reload");
+        if (!import.meta.env.SSR) sessionStorage.removeItem("page-reload");
         return m;
       },
       (error) => {
@@ -58,12 +58,13 @@ function LegacyAliasRedirect() {
   return <Navigate to={`/workout-plans/${target}`} replace />;
 }
 
-const App = () => (
+// The build gives another router, to write the pages as HTML (first-view.ts).
+const App = ({ router: Router = BrowserRouter }: { router?: ComponentType<{ children: ReactNode }> }) => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
+      <Router>
         <Suspense fallback={<p role="status" className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</p>}>
         <Routes>
           {/* === Canonical SEO-optimized routes === */}
@@ -99,7 +100,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
-      </BrowserRouter>
+      </Router>
     </TooltipProvider>
   </QueryClientProvider>
 );
