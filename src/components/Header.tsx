@@ -3,8 +3,8 @@ import { Menu, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
-import logoImg from '@/assets/logo.png';
-import { loadProfile } from '@/lib/plan-storage';
+import logoImg from '@/assets/logo-small.png';
+import { useHasPlan } from '@/lib/use-has-plan';
 
 
 const Header = () => {
@@ -18,7 +18,7 @@ const Header = () => {
     return () => window.removeEventListener('scroll', handler);
   }, []);
 
-  const hasPlan=!!loadProfile();
+  const hasPlan=useHasPlan();
   const navItems = [
     { label: 'Home', path: '/' },
     { label: 'Build plan', path: '/build-my-plan' },
