@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -32,6 +32,7 @@ const stepMeta = [
 
 // Answers so far, for this browser tab only, so a refresh does not lose them.
 const DRAFT = 'recomp-draft';
+const UNITS = 'recomp-units';
 function loadDraft(): UserInputs | null {
   try {
     const draft = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
@@ -49,12 +50,26 @@ const BodyRecompWizard = () => {
   const [ready, setReady] = useState(() => !!(loadDraft() ?? loadProfile()));
   const step = ready ? Math.min(3, Math.max(1, Number(location.state?.step) || 1)) : 1;
   const [inputs, setInputs] = useState<UserInputs>(() => loadDraft() ?? loadProfile() ?? defaultInputs);
-  const [metric, setMetric] = useState(true);
+  const [metric, setMetric] = useState(() => { try { return sessionStorage.getItem(UNITS) !== 'us'; } catch { return true; } });
   const [applies, setApplies] = useState<'none' | 'some' | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [direction, setDirection] = useState(1);
   const navigate = useNavigate();
   const totalSteps = 3;
+
+  // A new step starts at its title. Without this a phone stays at the bottom, where the button was, and the first questions are above the screen.
+  const title = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView?.({ block: 'start' });
+  }, [step]);
+  const changeUnits = (value: boolean) => {
+    setMetric(value);
+    try { sessionStorage.setItem(UNITS, value ? 'metric' : 'us'); } catch { /* storage is optional */ }
+  };
 
   const update = (field: keyof UserInputs, value: unknown) => {
     setInputs((prev) => ({ ...prev, [field]: value }));
@@ -142,7 +157,7 @@ const BodyRecompWizard = () => {
                     <meta.icon className="h-5 w-5 text-primary-foreground" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">{meta.title}</h2>
+                    <h2 ref={title} tabIndex={-1} className="text-xl font-bold scroll-mt-28 outline-none">{meta.title}</h2>
                     <p className="text-sm text-muted-foreground">{meta.desc}</p>
                   </div>
                 </div>
@@ -163,7 +178,7 @@ const BodyRecompWizard = () => {
                   {/* Step 1 */}
                   {step === 1 && (
                     <div className="space-y-5">
-                      <UnitToggle metric={metric} onChange={setMetric} />
+                      <UnitToggle metric={metric} onChange={changeUnits} />
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <NumberField id="age" label="Age" value={inputs.age} onChange={(v) => update('age', v)} />
@@ -368,7 +383,7 @@ const BodyRecompWizard = () => {
             </div>
 
             {/* Navigation */}
-            <div className="flex justify-between p-6 border-t border-border/50 bg-card/50">
+            <div className="flex justify-between gap-3 p-4 sm:p-6 border-t border-border/50 bg-card/50">
               {step > 1 ? (
                 <Button variant="outline" onClick={prev} className="gap-2 border-border/50 hover:bg-secondary/50">
                   <ArrowLeft className="h-4 w-4" /> Back
@@ -379,7 +394,7 @@ const BodyRecompWizard = () => {
                   Next <ArrowRight className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button disabled={applies !== 'none'} onClick={handleGenerate} className="gradient-red border-0 gap-2 font-bold px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.02]" >
+                <Button disabled={applies !== 'none'} onClick={handleGenerate} className="gradient-red border-0 gap-2 font-bold px-5 sm:px-8 shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all hover:scale-[1.02]" >
                   <Dumbbell className="h-4 w-4" /> Generate My Plan
                 </Button>
               )}
