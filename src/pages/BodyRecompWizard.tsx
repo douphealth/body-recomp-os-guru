@@ -16,6 +16,7 @@ import { trackCTAClick } from '@/lib/tracking';
 import { validateInputs, type UserInputs } from '@/lib/calculations';
 import { loadProfile, storeProfile } from '@/lib/plan-storage';
 import { profileProblem } from '@/lib/safety';
+import BringBack from '@/components/results/BringBack';
 import { CM_PER_IN, ErrorNote, KG_PER_LB, NumberField, UnitToggle } from '@/components/CalculatorFields';
 
 const defaultInputs: UserInputs = {
@@ -403,6 +404,7 @@ const BodyRecompWizard = () => {
               <p id="answer-first" className="px-4 sm:px-6 pb-4 bg-card/50 text-sm text-right text-muted-foreground">Answer the question above first.</p>
             )}
           </div>
+          {step === 1 && <BringBack />}
         </div>
       </main>
 

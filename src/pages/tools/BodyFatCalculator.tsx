@@ -30,7 +30,7 @@ const BodyFatCalculator = () => {
   const [neck, setNeck] = useState(38);
   const [hip, setHip] = useState(95);
   const [useMetric, setUseMetric] = useState(true);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{ bf: number; fatMass: number; leanMass: number; category: (typeof categories)[number]; sex: Sex } | null>(null);
   const [age, setAge] = useState(30);
   const [adult, setAdult] = useAdultCheck();
   const [error, setError] = useState<string | null>(null);

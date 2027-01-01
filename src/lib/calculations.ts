@@ -66,7 +66,7 @@ export interface MealTimingBlock {
 export interface TrainingDay {
   day: string;
   focus: string;
-  exercises: { name: string; sets: number; reps: string; rpe?: string; rest?: string; notes?: string; alternative?: string }[];
+  exercises: { name: string; pattern?: string; sets: number; reps: string; rpe?: string; rest?: string; notes?: string; alternative?: string }[];
 }
 
 export interface TrainingWeek {

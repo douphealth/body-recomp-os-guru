@@ -34,6 +34,10 @@ export const progressionRules = [
 ];
 export const referenceLinks = [
   {title:'ACSM resistance training position stand (2026)',detail:'Progressive resistance exercise; flexible prescription and no requirement to train to failure.',url:'https://pubmed.ncbi.nlm.nih.gov/41843416/'},
+  {title:'ACSM progression models in resistance training (2009)',detail:'Raise the load by 2-10% when the present load can be done for one to two repetitions more than wanted. Behind the next-weight suggestions.',url:'https://pubmed.ncbi.nlm.nih.gov/19204579/'},
+  {title:'Iversen et al. No time to lift? (2021)',detail:'When time is short, keep one leg, one pushing and one pulling movement. Behind the short session.',url:'https://pubmed.ncbi.nlm.nih.gov/34125411/'},
+  {title:'National Institute on Aging: types of exercise',detail:'Do not train the same muscle group on two days in a row. Behind the rest days.',url:'https://www.nia.nih.gov/health/exercise-and-physical-activity/three-types-exercise-can-improve-your-health-and-physical'},
+  {title:'CSCCa and NSCA consensus on return to training (2019)',detail:'The first two to four weeks after a break of two weeks or longer need a gradual return. Written for athletes; behind the easier first session.',url:'https://doi.org/10.1519/SSC.0000000000000477'},
   {title:'CDC adult physical activity guidelines',detail:'Aim over time for 150 minutes of moderate activity per week and at least two strength days; begin gradually.',url:'https://www.cdc.gov/physical-activity-basics/guidelines/adults.html'},
   {title:'Morton et al. protein meta-analysis (2018)',detail:'Protein intake supports resistance-training adaptations; higher intake is not necessarily better.',url:'https://pubmed.ncbi.nlm.nih.gov/28698222/'},
   {title:'Mifflin et al. resting energy equation (1990)',detail:'Resting energy estimate, not a measured daily requirement.',url:'https://pubmed.ncbi.nlm.nih.gov/2305711/'},

@@ -1,0 +1,36 @@
+{
+  "id": "/build-my-plan/results",
+  "name": "GearUpToFit Fitness Plan",
+  "short_name": "Fitness Plan",
+  "description": "Your eight-week plan: what to do today, with which weight, and what you did last time.",
+  "start_url": "/build-my-plan/results",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c1916",
+  "theme_color": "#0c1916",
+  "lang": "en",
+  "categories": [
+    "fitness",
+    "health"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

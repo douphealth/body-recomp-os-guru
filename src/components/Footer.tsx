@@ -78,7 +78,7 @@ const Footer = () => {
         </div>
         <div className="mt-12 pt-8 border-t border-border/50 text-center">
           <p className="text-xs text-muted-foreground/70">
-            © {new Date().getFullYear()} GearUpToFit. Built with science. Consult a healthcare professional before starting any new exercise or nutrition program.
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> GearUpToFit. Built with science. Consult a healthcare professional before starting any new exercise or nutrition program.
           </p>
         </div>
       </div>
