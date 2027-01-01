@@ -36,6 +36,9 @@ const catalog: Record<UserInputs['equipmentAccess'], Record<Pattern, Move>> = {
   },
 };
 
+/** The cue for a movement, also when it is used as a swap. */
+export const cueFor = (name: string): string | null => Object.values(catalog).flatMap(c => Object.values(c)).find(m => m.name === name)?.cue ?? null;
+
 const full: Pattern[] = ['squat','hinge','push','pull','core'];
 const upper: Pattern[] = ['push','pull','vertical','shoulder','core'];
 const lower: Pattern[] = ['squat','hinge','calf','core'];
@@ -69,7 +72,7 @@ export function buildTraining(inputs: UserInputs): TrainingWeek[] {
         const move = catalog[inputs.equipmentAccess][pattern];
         const accessory = pattern === 'core' || pattern === 'calf';
         const reps = pattern === 'core' ? '6-10 each side' : pattern === 'calf' ? '10-15' : inputs.equipmentAccess === 'minimal' ? '8-15' : inputs.goal === 'lean-muscle' && !beginner ? '8-12' : '8-12';
-        return { name: move.name, sets: Math.max(1, p.sets - (accessory && p.sets > 2 ? 1 : 0)), reps, rpe: p.rpe, rest: accessory ? '60s' : '90s', notes: move.cue, alternative: move.alternative };
+        return { name: move.name, pattern, sets: Math.max(1, p.sets - (accessory && p.sets > 2 ? 1 : 0)), reps, rpe: p.rpe, rest: accessory ? '60s' : '90s', notes: move.cue, alternative: move.alternative };
       });
       while (trainingMinutes(exercises) > budget && exercises.some(ex => ex.sets > 1)) {
         const max = Math.max(...exercises.map(ex => ex.sets));

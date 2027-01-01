@@ -33,7 +33,7 @@ const MacroCalculator = () => {
   const [goal, setGoal] = useState<EnergyGoal>('maintenance');
   const [diet, setDiet] = useState('standard');
   const [meals, setMeals] = useState(4);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{ cal: number; protG: number; carbG: number; fatG: number; protPct: number; carbPct: number; fatPct: number; tdee: number; meals: number; notes: string[] } | null>(null);
   const [useMetric, setUseMetric] = useState(true);
   const [adult, setAdult] = useAdultCheck();
   const [error, setError] = useState<string | null>(null);
